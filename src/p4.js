@@ -1,3 +1,13 @@
+const vArr=r=>r.voices||[];
+const vFor=(r,s)=>vArr(r).filter(v=>v.step===s.id);
+const voiceLabel=(r,v)=>{if(!v.step)return 'Whole recipe';const i=r.steps.findIndex(s=>s.id===v.step);return i<0?'Step':'Step '+(i+1)};
+function stepMedia(r,s){
+ const ph=s.photo?`<div class="cov" style="margin-top:8px;aspect-ratio:16/10"><img src="${s.photo}" alt="Step photo" loading="lazy"></div>`:s.photos?`<span class="pill">${s.photos} photo</span>`:'';
+ const vs=vFor(r,s),vo=vs.length?vs.map(v=>`<audio controls preload="none" src="${v.url}" style="margin-top:8px"></audio>`).join(''):s.voice?'<span class="pill">Voice note</span>':'';
+ return ph+vo}
+function voiceCards(r){
+ const L=vArr(r);if(!L.length)return `<div class="card row sp"><span class="row">${ic('mic')}<span><b>${esc(uname(r.by))} cooking</b><br><span class="small mute">Prototype recording</span></span></span><button class="btn sm sec2" data-a="fakeplay">${ic('play')} Play</button></div>`;
+ return L.map(v=>`<div class="card" style="margin-bottom:8px"><div class="small mute" style="margin-bottom:6px">${voiceLabel(r,v)} · ${esc(uname(v.by))} · ${fmtT(v.dur||0)}</div>${v.url?`<audio controls preload="none" src="${v.url}"></audio>`:'<div class="small mute">Audio still uploading</div>'}${v.text?`<p class="small" style="margin:8px 0 0">${esc(v.text)}</p>`:''}</div>`).join('')}
 function conciseOf(s){return s.c||(s.t.split(/(?<=[.!?])\s/)[0])}
 function variants(r){return r.group?st.recipes.filter(x=>x.group===r.group&&x.id!==r.id&&(!x.priv||x.by===st.me)):[]}
 function viewRecipe(id){
@@ -19,11 +29,11 @@ function viewRecipe(id){
  <div class="card" style="padding:6px 16px">${groups.map(g=>`${g?`<div class="lbl" style="padding-top:10px">${esc(g)}</div>`:''}${r.ings.filter(i=>(i.g||'')===g).map(i=>{const s=setStock(i.n);const d=!s||s.st==='Out of stock'?'out':s.st==='Low'?'low':'';return `<div class="ing"><span class="q">${i.q===''?'':fq(i.q*k)} ${esc(i.u)}</span><span class="grow">${esc(i.n)}${i.note?`<br><span class="small mute">${esc(i.note)}</span>`:''}</span><span class="dot ${d}" title="${d==='out'?'Missing':d==='low'?'Running low':'In your kitchen'}"></span></div>`}).join('')}`).join('')}</div>
  <div class="row sp" style="margin-top:10px"><span class="small mute">${a.have.length} in stock · ${a.low.length} low · ${a.miss.length} missing</span>${a.miss.length+a.low.length?`<button class="btn sm sec2" data-a="short">${ic('cart')} Add to shopping list</button>`:''}</div></div>
  <div class="sec"><div class="top"><h2 class="h2">Method</h2></div><div class="seg" style="margin-bottom:6px"><button class="${mode==='detailed'?'on':''}" data-mode="detailed">Detailed</button><button class="${mode==='concise'?'on':''}" data-mode="concise">Concise</button></div>
- <div class="card" style="padding:6px 16px">${r.steps.map((s,i)=>`<div class="step"><span class="n">${i+1}</span><div class="grow"><div>${esc(mode==='concise'?conciseOf(s):s.t)}</div>${s.timer?`<span class="pill" style="margin-top:6px">${ic('clock').replace('class="i"','class="i" style="width:13px;height:13px;vertical-align:-2px"')} ${mins(s.timer/60)}</span>`:''}${s.photos?`<span class="pill">${s.photos} photo</span>`:''}${s.voice?`<span class="pill">Voice note</span>`:''}</div></div>`).join('')||'<div class="empty">No steps yet.</div>'}</div>
+ <div class="card" style="padding:6px 16px">${r.steps.map((s,i)=>`<div class="step"><span class="n">${i+1}</span><div class="grow"><div>${esc(mode==='concise'?conciseOf(s):s.t)}</div>${s.timer?`<span class="pill" style="margin-top:6px">${ic('clock').replace('class="i"','class="i" style="width:13px;height:13px;vertical-align:-2px"')} ${mins(s.timer/60)}</span>`:''}${stepMedia(r,s)}</div></div>`).join('')||'<div class="empty">No steps yet.</div>'}</div>
  ${mode==='concise'?'<p class="tiny mute">Concise view is a summary. The detailed instructions are unchanged.</p>':''}</div>
  ${r.tips?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Cooking tips</h2><div class="note">${esc(r.tips)}</div></div>`:''}
  ${r.family?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Family notes</h2><div class="note">${esc(r.family)}</div></div>`:''}
- ${r.voice?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Voice recordings</h2><div class="card row sp"><span class="row">${ic('mic')}<span><b>${esc(uname(r.by))} cooking</b><br><span class="small mute">Prototype recording</span></span></span><button class="btn sm sec2" data-a="fakeplay">${ic('play')} Play</button></div></div>`:''}
+ ${(vArr(r).length||r.voice)?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Voice recordings</h2>${voiceCards(r)}</div>`:''}
  ${r.links&&r.links.length?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Links</h2><div class="list">${r.links.map(l=>`<a class="li" href="${esc(l.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${ic('link')}<span class="grow"><b>${esc(l.title||l.url)}</b><br><span class="small mute">${esc(l.desc||l.url)}</span></span></a>`).join('')}</div><p class="tiny mute">Saved as a bookmark only. Instructions are not copied from the website.</p></div>`:''}
  </div>
  <div class="foot"><button class="btn full" data-cook="${r.id}">${ic('pot')} Start cooking</button>${edit?`<button class="btn ghost" data-edit="${r.id}" aria-label="Edit">${ic('pen')}</button>`:''}</div></div>`}
@@ -36,8 +46,8 @@ function viewCook(id){
  return `<div class="screen"><div class="bar"><button class="ib" data-a="cookback" aria-label="Close">${ic('x')}</button><h2>${esc(r.name)}</h2><button class="ib" data-a="cookings" aria-label="Ingredients">${ic('shelf')}</button></div>
  <div class="row sp small mute" style="margin-bottom:6px"><span>Step ${i+1} of ${n}</span><span>${Math.round(i/n*100)}%</span></div><div class="prog"><i style="width:${(i+1)/n*100}%"></i></div>
  <div class="body" style="padding-top:20px"><div class="big">${esc(s.t)}</div>
- ${s.photos?`<div class="cov" style="margin-top:16px">${cover(r.name+i)}</div><div class="tiny mute" style="margin-top:4px">Step photo</div>`:''}
- ${s.voice?`<div class="card row sp" style="margin-top:16px"><span class="row">${ic('mic')} Voice note for this step</span><button class="btn sm sec2" data-a="fakeplay">${ic('play')} Play</button></div>`:''}
+ ${s.photo?`<div class="cov" style="margin-top:16px"><img src="${s.photo}" alt="Step photo"></div><div class="tiny mute" style="margin-top:4px">Step photo</div>`:s.photos?`<div class="cov" style="margin-top:16px">${cover(r.name+i)}</div><div class="tiny mute" style="margin-top:4px">Step photo</div>`:''}
+ ${vFor(r,s).length?vFor(r,s).map(v=>`<div class="card" style="margin-top:16px"><div class="lbl" style="margin-bottom:6px">Voice note</div><audio controls src="${v.url}"></audio>${v.text?`<p class="small" style="margin:8px 0 0">${esc(v.text)}</p>`:''}</div>`).join(''):s.voice?`<div class="card row sp" style="margin-top:16px"><span class="row">${ic('mic')} Voice note for this step</span><button class="btn sm sec2" data-a="fakeplay">${ic('play')} Play</button></div>`:''}
  ${s.timer?`<div class="card" style="margin-top:16px;text-align:center"><div class="lbl">Timer</div><div class="tm" id="tm">${fmtT(t==null?s.timer:t)}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" data-a="tstart">${U.cs.run?ic('pause')+' Pause':ic('play')+' Start'}</button><button class="btn sm ghost" data-a="treset">Reset</button></div></div>`:''}
  </div>
  <div class="foot"><button class="btn ghost" data-a="cprev" ${i===0?'disabled':''} style="flex:1">Previous</button><button class="btn" data-a="cnext" style="flex:2">${i===n-1?'Finish':'Next step'}</button></div></div>`}

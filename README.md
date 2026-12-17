@@ -42,11 +42,17 @@ Designed by Anderson Jones. © 2026 Anderson Jones. All rights reserved.
 
 Checked so far: sign-in, saving, favourites, reload from the cloud, offline edits then sync, and the conflict copy (against a mock server). All 14 database access checks pass (viewer cannot edit, outsiders see nothing, private recipes stay private, invites, anonymous users blocked, deleting a cookbook keeps recipes).
 
+## Voice notes and photos
+
+- Record a voice note for a whole recipe or a single step. You can pause, resume, replay, and edit a transcript before saving. Original audio is kept in the private store (up to 5 minutes each).
+- "Try to write a transcript as you speak" appears only where the phone supports speech-to-text. It is off by default and never fills in quantities or steps for you.
+- Add a cover photo and one photo per step. Photos are compressed before upload.
+
 ## Known limits
 
-- Voice notes are not recorded yet. The recorder in this build only shows a timer.
-- Step photos are counted but not stored. The cover photo is stored.
+- Transcription depends on the phone and browser. It is not available everywhere.
 - Links are saved as bookmarks. Nothing is copied from websites.
 - Export is text or JSON. PDF export is not built.
 - Cookbooks can only be created while online.
 - No dark theme yet.
+- Not yet tried on a real phone with the real database. The sync code was tested against a simulated server and the database rules against the real database.

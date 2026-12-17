@@ -3,7 +3,7 @@ const SESS_KEY='kj-sess';
 let sess=null;try{sess=JSON.parse(localStorage.getItem(SESS_KEY)||'null')}catch(e){}
 let base=null,syncing=false,again=false,syncT=null,polling=false;
 const J=JSON.stringify;
-const BODYK=['desc','cuisine','cat','tags','prep','cook','diff','serv','ings','steps','tips','family','variants','links','voice','photoPath'];
+const BODYK=['desc','cuisine','cat','tags','prep','cook','diff','serv','ings','steps','tips','family','variants','links','voice','voices','photoPath'];
 const offErr=()=>Object.assign(new Error('You are offline'),{offline:true});
 async function api(path,o={}){
  const auth=o.auth!==false;if(auth)await ensureToken();
@@ -24,7 +24,7 @@ const sendCode=email=>api('/auth/v1/otp',{method:'POST',body:{email,create_user:
 const verifyCode=async(email,token)=>setSess(await api('/auth/v1/verify',{method:'POST',body:{type:'email',email,token},auth:false}));
 
 // ---- rows <-> app state
-const rRow=r=>{const body={};BODYK.forEach(k=>body[k]=r[k]===undefined?null:r[k]);return{name:r.name,group_id:r.group||null,is_private:!!r.priv,is_draft:!!r.draft,by_name:uname(r.by),entered_name:uname(r.entered),body}};
+const rRow=r=>{const body={};BODYK.forEach(k=>body[k]=r[k]===undefined?null:r[k]);body.steps=(r.steps||[]).map(x=>{const o=Object.assign({},x);delete o.photo;return o});body.voices=(r.voices||[]).map(x=>{const o=Object.assign({},x);delete o.url;return o});return{name:r.name,group_id:r.group||null,is_private:!!r.priv,is_draft:!!r.draft,by_name:uname(r.by),entered_name:uname(r.entered),body}};
 function snap(){
  const s={kj_cookbooks:{},kj_members:{},kj_recipes:{},kj_recipe_cookbooks:{},kj_favourites:{},kj_cooked:{},kj_plan:{},kj_stock:{},kj_shop:{}};
  st.cookbooks.forEach(c=>{s.kj_cookbooks[c.id]={name:c.name,contrib_own_only:!!c.contribOwnOnly};c.members.forEach(m=>{s.kj_members[c.id+'|'+m.u]={role:m.role}})});
@@ -37,8 +37,10 @@ function snap(){
 function hasPending(){if(!base)return false;const c=snap();return Object.keys(c).some(t=>{const a=c[t],b=base[t]||{},ka=Object.keys(a),kb=Object.keys(b);return ka.length!==kb.length||ka.some(k=>!b[k]||J(b[k])!==J(a[k]))})}
 const sig=()=>J([snap(),st.users]);
 async function signPhotos(rs){
- const ps=rs.filter(r=>r.photoPath).map(r=>r.photoPath);if(!ps.length)return;
- try{const out=await api('/storage/v1/object/sign/kj-media',{method:'POST',body:{expiresIn:604800,paths:ps}});const m={};(out||[]).forEach(o=>{if(o.signedURL)m[o.path]=KJ_CONFIG.url+'/storage/v1'+o.signedURL});rs.forEach(r=>{if(r.photoPath)r.photo=m[r.photoPath]||''})}catch(e){}}
+ const ps=[];rs.forEach(r=>{if(r.photoPath)ps.push(r.photoPath);(r.steps||[]).forEach(x=>{if(x.photoPath)ps.push(x.photoPath)});(r.voices||[]).forEach(v=>{if(v.path)ps.push(v.path)})});
+ if(!ps.length)return;
+ try{const out=await api('/storage/v1/object/sign/kj-media',{method:'POST',body:{expiresIn:604800,paths:ps}});const m={};(out||[]).forEach(o=>{if(o.signedURL)m[o.path]=KJ_CONFIG.url+'/storage/v1'+o.signedURL});
+  rs.forEach(r=>{if(r.photoPath)r.photo=m[r.photoPath]||'';(r.steps||[]).forEach(x=>{if(x.photoPath)x.photo=m[x.photoPath]||''});(r.voices||[]).forEach(v=>{if(v.path)v.url=m[v.path]||''})})}catch(e){}}
 async function pull(){
  const me=sess.user.id,g=q=>api('/rest/v1/'+q);
  const [mem,cbs,recs,rc,fav,ck,plan,stock,shop]=await Promise.all([g('kj_members?select=*'),g('kj_cookbooks?select=*&order=created_at'),g('kj_recipes?select=*&order=created_at.desc'),g('kj_recipe_cookbooks?select=recipe_id,cookbook_id'),g('kj_favourites?select=recipe_id'),g('kj_cooked?select=id,recipe_id,cooked_on,user_id'),g('kj_plan?select=*'),g('kj_stock?select=*&order=name'),g('kj_shop?select=*&order=created_at')]);
@@ -51,7 +53,7 @@ async function pull(){
   cookbooks:cbs.map(c=>({id:c.id,name:c.name,shared:c.shared,contribOwnOnly:c.contrib_own_only,members:mem.filter(m=>m.cookbook_id===c.id).map(m=>({u:m.user_id,role:m.role}))})),
   recipes:recs.map(r=>{const b=r.body||{},by=r.by_user||('gone:'+r.id),en=r.entered_by||('gone2:'+r.id);
    if(!users[by])users[by]={id:by,name:r.by_name||'A former member'};if(!users[en])users[en]={id:en,name:r.entered_name||'A former member'};
-   return Object.assign({},b,{id:r.id,name:r.name,group:r.group_id||'',priv:r.is_private,draft:r.is_draft,by,entered:en,created:r.created_at.slice(0,10),updated:r.updated_at.slice(0,10),version:r.version,cbs:links[r.id]||[],fav:favs.has(r.id),lastCooked:last[r.id]||null,viewed:views[r.id]||null,tags:b.tags||[],ings:b.ings||[],steps:b.steps||[],links:b.links||[],photo:''})}),
+   return Object.assign({},b,{id:r.id,name:r.name,group:r.group_id||'',priv:r.is_private,draft:r.is_draft,by,entered:en,created:r.created_at.slice(0,10),updated:r.updated_at.slice(0,10),version:r.version,cbs:links[r.id]||[],fav:favs.has(r.id),lastCooked:last[r.id]||null,viewed:views[r.id]||null,tags:b.tags||[],voices:b.voices||[],ings:b.ings||[],steps:b.steps||[],links:b.links||[],photo:''})}),
   plan:plan.map(p=>({id:p.id,cb:p.cookbook_id,date:p.plan_date,meal:p.meal,rid:p.recipe_id})),
   stock:stock.map(x=>({id:x.id,cb:x.cookbook_id,n:x.name,q:x.qty,u:x.unit,st:x.status,note:x.note})),
   shop:shop.map(x=>({id:x.id,cb:x.cookbook_id,n:x.name,done:x.done})),
@@ -68,9 +70,19 @@ async function upload(path,blob){
  await ensureToken();let r;
  try{r=await fetch(KJ_CONFIG.url+'/storage/v1/object/kj-media/'+path,{method:'POST',headers:{apikey:KJ_CONFIG.key,Authorization:'Bearer '+sess.access_token,'Content-Type':blob.type||'image/jpeg'},body:blob})}catch(e){throw offErr()}
  if(!r.ok)throw Object.assign(new Error('Upload failed'),{status:r.status})}
+const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','audio/webm':'webm','audio/mp4':'m4a','audio/mpeg':'mp3','audio/wav':'wav'};
+async function putData(r,dataUrl,kind,id){
+ const cbid=r.cbs[0];if(!cbid)return null;
+ const blob=await (await fetch(dataUrl)).blob(),mime=(blob.type||'image/jpeg').split(';')[0];
+ const path=cbid+'/'+r.id+'/'+kind+'-'+id+'-'+Date.now().toString(36)+'.'+(EXT[mime]||'bin');
+ await upload(path,new Blob([blob],{type:mime}));return{path,url:await sign1(path)}}
 async function uploadPending(){
- for(const r of st.recipes){if(r.photo&&r.photo.startsWith('data:')&&r.cbs[0]){
-  try{const blob=await (await fetch(r.photo)).blob(),path=r.cbs[0]+'/'+r.id+'/cover-'+Date.now()+'.jpg';await upload(path,blob);r.photoPath=path;r.photo=(await sign1(path))||r.photo;persist()}catch(e){if(e.offline)throw e}}}}
+ for(const r of st.recipes){
+  try{
+   if(r.photo&&r.photo.startsWith('data:')){const o=await putData(r,r.photo,'cover','c');if(o){r.photoPath=o.path;r.photo=o.url||r.photo}}
+   for(const x of r.steps||[])if(x.photo&&x.photo.startsWith('data:')){const o=await putData(r,x.photo,'step',x.id);if(o){x.photoPath=o.path;x.photo=o.url||x.photo}}
+   for(const v of r.voices||[])if(v.url&&v.url.startsWith('data:')){const o=await putData(r,v.url,'voice',v.id);if(o){v.path=o.path;v.url=o.url||v.url}}
+   persist()}catch(e){if(e.offline)throw e}}}
 async function pushDiff(){
  await uploadPending();
  const cur=snap(),me=sess.user.id,Pm={Prefer:'return=minimal'},Pi={Prefer:'return=minimal,resolution=ignore-duplicates'};

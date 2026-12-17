@@ -240,6 +240,16 @@ function viewRecipes(){
  <div class="small mute" style="margin:4px 0 10px">${list.length} recipe${list.length===1?'':'s'}${f.cb==='all'?' across all cookbooks':' in '+esc(cb().name)}</div>
  ${list.length?list.map(r=>rowR(r,hits[r.id]?`<span class="pill ok">Has ${esc(hits[r.id])}</span>`:'')).join(''):`<div class="empty">${ic('search')}<p>No recipes match. Try fewer filters${canAdd()?' or add a new recipe':''}.</p></div>`}`}
 
+const vArr=r=>r.voices||[];
+const vFor=(r,s)=>vArr(r).filter(v=>v.step===s.id);
+const voiceLabel=(r,v)=>{if(!v.step)return 'Whole recipe';const i=r.steps.findIndex(s=>s.id===v.step);return i<0?'Step':'Step '+(i+1)};
+function stepMedia(r,s){
+ const ph=s.photo?`<div class="cov" style="margin-top:8px;aspect-ratio:16/10"><img src="${s.photo}" alt="Step photo" loading="lazy"></div>`:s.photos?`<span class="pill">${s.photos} photo</span>`:'';
+ const vs=vFor(r,s),vo=vs.length?vs.map(v=>`<audio controls preload="none" src="${v.url}" style="margin-top:8px"></audio>`).join(''):s.voice?'<span class="pill">Voice note</span>':'';
+ return ph+vo}
+function voiceCards(r){
+ const L=vArr(r);if(!L.length)return `<div class="card row sp"><span class="row">${ic('mic')}<span><b>${esc(uname(r.by))} cooking</b><br><span class="small mute">Prototype recording</span></span></span><button class="btn sm sec2" data-a="fakeplay">${ic('play')} Play</button></div>`;
+ return L.map(v=>`<div class="card" style="margin-bottom:8px"><div class="small mute" style="margin-bottom:6px">${voiceLabel(r,v)} · ${esc(uname(v.by))} · ${fmtT(v.dur||0)}</div>${v.url?`<audio controls preload="none" src="${v.url}"></audio>`:'<div class="small mute">Audio still uploading</div>'}${v.text?`<p class="small" style="margin:8px 0 0">${esc(v.text)}</p>`:''}</div>`).join('')}
 function conciseOf(s){return s.c||(s.t.split(/(?<=[.!?])\s/)[0])}
 function variants(r){return r.group?st.recipes.filter(x=>x.group===r.group&&x.id!==r.id&&(!x.priv||x.by===st.me)):[]}
 function viewRecipe(id){
@@ -261,11 +271,11 @@ function viewRecipe(id){
  <div class="card" style="padding:6px 16px">${groups.map(g=>`${g?`<div class="lbl" style="padding-top:10px">${esc(g)}</div>`:''}${r.ings.filter(i=>(i.g||'')===g).map(i=>{const s=setStock(i.n);const d=!s||s.st==='Out of stock'?'out':s.st==='Low'?'low':'';return `<div class="ing"><span class="q">${i.q===''?'':fq(i.q*k)} ${esc(i.u)}</span><span class="grow">${esc(i.n)}${i.note?`<br><span class="small mute">${esc(i.note)}</span>`:''}</span><span class="dot ${d}" title="${d==='out'?'Missing':d==='low'?'Running low':'In your kitchen'}"></span></div>`}).join('')}`).join('')}</div>
  <div class="row sp" style="margin-top:10px"><span class="small mute">${a.have.length} in stock · ${a.low.length} low · ${a.miss.length} missing</span>${a.miss.length+a.low.length?`<button class="btn sm sec2" data-a="short">${ic('cart')} Add to shopping list</button>`:''}</div></div>
  <div class="sec"><div class="top"><h2 class="h2">Method</h2></div><div class="seg" style="margin-bottom:6px"><button class="${mode==='detailed'?'on':''}" data-mode="detailed">Detailed</button><button class="${mode==='concise'?'on':''}" data-mode="concise">Concise</button></div>
- <div class="card" style="padding:6px 16px">${r.steps.map((s,i)=>`<div class="step"><span class="n">${i+1}</span><div class="grow"><div>${esc(mode==='concise'?conciseOf(s):s.t)}</div>${s.timer?`<span class="pill" style="margin-top:6px">${ic('clock').replace('class="i"','class="i" style="width:13px;height:13px;vertical-align:-2px"')} ${mins(s.timer/60)}</span>`:''}${s.photos?`<span class="pill">${s.photos} photo</span>`:''}${s.voice?`<span class="pill">Voice note</span>`:''}</div></div>`).join('')||'<div class="empty">No steps yet.</div>'}</div>
+ <div class="card" style="padding:6px 16px">${r.steps.map((s,i)=>`<div class="step"><span class="n">${i+1}</span><div class="grow"><div>${esc(mode==='concise'?conciseOf(s):s.t)}</div>${s.timer?`<span class="pill" style="margin-top:6px">${ic('clock').replace('class="i"','class="i" style="width:13px;height:13px;vertical-align:-2px"')} ${mins(s.timer/60)}</span>`:''}${stepMedia(r,s)}</div></div>`).join('')||'<div class="empty">No steps yet.</div>'}</div>
  ${mode==='concise'?'<p class="tiny mute">Concise view is a summary. The detailed instructions are unchanged.</p>':''}</div>
  ${r.tips?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Cooking tips</h2><div class="note">${esc(r.tips)}</div></div>`:''}
  ${r.family?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Family notes</h2><div class="note">${esc(r.family)}</div></div>`:''}
- ${r.voice?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Voice recordings</h2><div class="card row sp"><span class="row">${ic('mic')}<span><b>${esc(uname(r.by))} cooking</b><br><span class="small mute">Prototype recording</span></span></span><button class="btn sm sec2" data-a="fakeplay">${ic('play')} Play</button></div></div>`:''}
+ ${(vArr(r).length||r.voice)?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Voice recordings</h2>${voiceCards(r)}</div>`:''}
  ${r.links&&r.links.length?`<div class="sec"><h2 class="h2" style="margin-bottom:8px">Links</h2><div class="list">${r.links.map(l=>`<a class="li" href="${esc(l.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">${ic('link')}<span class="grow"><b>${esc(l.title||l.url)}</b><br><span class="small mute">${esc(l.desc||l.url)}</span></span></a>`).join('')}</div><p class="tiny mute">Saved as a bookmark only. Instructions are not copied from the website.</p></div>`:''}
  </div>
  <div class="foot"><button class="btn full" data-cook="${r.id}">${ic('pot')} Start cooking</button>${edit?`<button class="btn ghost" data-edit="${r.id}" aria-label="Edit">${ic('pen')}</button>`:''}</div></div>`}
@@ -278,8 +288,8 @@ function viewCook(id){
  return `<div class="screen"><div class="bar"><button class="ib" data-a="cookback" aria-label="Close">${ic('x')}</button><h2>${esc(r.name)}</h2><button class="ib" data-a="cookings" aria-label="Ingredients">${ic('shelf')}</button></div>
  <div class="row sp small mute" style="margin-bottom:6px"><span>Step ${i+1} of ${n}</span><span>${Math.round(i/n*100)}%</span></div><div class="prog"><i style="width:${(i+1)/n*100}%"></i></div>
  <div class="body" style="padding-top:20px"><div class="big">${esc(s.t)}</div>
- ${s.photos?`<div class="cov" style="margin-top:16px">${cover(r.name+i)}</div><div class="tiny mute" style="margin-top:4px">Step photo</div>`:''}
- ${s.voice?`<div class="card row sp" style="margin-top:16px"><span class="row">${ic('mic')} Voice note for this step</span><button class="btn sm sec2" data-a="fakeplay">${ic('play')} Play</button></div>`:''}
+ ${s.photo?`<div class="cov" style="margin-top:16px"><img src="${s.photo}" alt="Step photo"></div><div class="tiny mute" style="margin-top:4px">Step photo</div>`:s.photos?`<div class="cov" style="margin-top:16px">${cover(r.name+i)}</div><div class="tiny mute" style="margin-top:4px">Step photo</div>`:''}
+ ${vFor(r,s).length?vFor(r,s).map(v=>`<div class="card" style="margin-top:16px"><div class="lbl" style="margin-bottom:6px">Voice note</div><audio controls src="${v.url}"></audio>${v.text?`<p class="small" style="margin:8px 0 0">${esc(v.text)}</p>`:''}</div>`).join(''):s.voice?`<div class="card row sp" style="margin-top:16px"><span class="row">${ic('mic')} Voice note for this step</span><button class="btn sm sec2" data-a="fakeplay">${ic('play')} Play</button></div>`:''}
  ${s.timer?`<div class="card" style="margin-top:16px;text-align:center"><div class="lbl">Timer</div><div class="tm" id="tm">${fmtT(t==null?s.timer:t)}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" data-a="tstart">${U.cs.run?ic('pause')+' Pause':ic('play')+' Start'}</button><button class="btn sm ghost" data-a="treset">Reset</button></div></div>`:''}
  </div>
  <div class="foot"><button class="btn ghost" data-a="cprev" ${i===0?'disabled':''} style="flex:1">Previous</button><button class="btn" data-a="cnext" style="flex:2">${i===n-1?'Finish':'Next step'}</button></div></div>`}
@@ -336,7 +346,7 @@ function viewAddChoice(){return `<div class="screen"><div class="bar"><button cl
  <p class="mute" style="margin-top:0">Only a name is needed. Add the rest now or later.</p>
  ${[['manual','pen','Write it','Type ingredients and steps'],['voice','mic','Record it','Say it aloud while you cook'],['photo','cam','Photograph it','Cover and step photos'],['link','link','Save a link','YouTube or a recipe website']].map(x=>`<button class="opt" data-cap="${x[0]}"><span class="ic">${ic(x[1])}</span><span class="grow"><b style="font-size:17px">${x[2]}</b><br><span class="small mute">${x[3]}</span></span></button>`).join('')}
  ${!canAdd()?'<div class="note warn">You are a viewer in this cookbook and cannot add recipes.</div>':''}</div></div>`}
-function blank(){return{id:uid(),name:'',group:'',desc:'',cuisine:'',cat:'',tags:[],prep:'',cook:'',diff:'',serv:4,fav:false,draft:false,by:st.me,entered:st.me,created:today(),updated:today(),lastCooked:null,viewed:null,cbs:[st.cur],priv:false,ings:[],steps:[],tips:'',family:'',variants:'',links:[],voice:0,photo:''}}
+function blank(){return{id:uid(),name:'',group:'',desc:'',cuisine:'',cat:'',tags:[],prep:'',cook:'',diff:'',serv:4,fav:false,draft:false,by:st.me,entered:st.me,created:today(),updated:today(),lastCooked:null,viewed:null,cbs:[st.cur],priv:false,ings:[],steps:[],tips:'',family:'',variants:'',links:[],voice:0,voices:[],photo:''}}
 function viewEditor(){
  const e=U.ed,r=e.r,o=e.open;
  const sec=(k,t,body)=>`<div class="ed"><button class="h" data-sec="${k}"><span>${t}</span>${ic(o[k]?'up':'down')}</button>${o[k]?`<div class="b">${body}</div>`:''}</div>`;
@@ -351,9 +361,9 @@ function viewEditor(){
  ${f('Tags (comma separated)','f-tags',(r.tags||[]).join(', '),'Quick, Sunday')}
  <div class="row sp"><span>Private to me</span><button class="sw ${r.priv?'on':''}" data-edtog="priv" aria-label="Private"><i></i></button></div>`)}
  ${sec('i','Ingredients ('+r.ings.length+')',`${r.ings.map((g,i)=>`<div class="sub"><input class="inp" data-i="${i}|n" value="${esc(g.n)}" placeholder="Ingredient" aria-label="Ingredient name"><div class="g3"><input class="inp" data-i="${i}|q" value="${esc(g.q)}" placeholder="Qty" inputmode="decimal" aria-label="Quantity"><select class="inp" data-i="${i}|u" aria-label="Unit">${UNITS.map(u=>`<option ${g.u===u?'selected':''} value="${u}">${u||'unit'}</option>`).join('')}</select><input class="inp" data-i="${i}|g" value="${esc(g.g)}" placeholder="Group" aria-label="Group"></div><input class="inp" data-i="${i}|note" value="${esc(g.note)}" placeholder="Preparation note (optional)" aria-label="Note"><div class="row" style="justify-content:flex-end"><button class="mini" data-imv="${i}|-1" aria-label="Move up">${ic('up').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-imv="${i}|1" aria-label="Move down">${ic('down').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-idel="${i}" aria-label="Remove">${ic('trash').replace('class="i"','class="i" style="width:16px;height:16px"')}</button></div></div>`).join('')}<button class="btn sec2" data-a="iadd">${ic('plus')} Add ingredient</button>`)}
- ${sec('s','Preparation steps ('+r.steps.length+')',`${r.steps.map((s,i)=>`<div class="sub"><div class="lbl">Step ${i+1}</div><textarea class="inp" data-s="${i}|t" aria-label="Detailed step">${esc(s.t)}</textarea><input class="inp" data-s="${i}|c" value="${esc(s.c)}" placeholder="Concise version (optional)" aria-label="Concise"><div class="g2"><input class="inp" data-s="${i}|m" value="${s.timer?s.timer/60:''}" placeholder="Timer (min)" inputmode="numeric" aria-label="Timer minutes"><label class="btn sm ghost" style="margin:0">${ic('cam')} ${s.photos?s.photos+' photo':'Photo'}<input type="file" accept="image/*" hidden data-sph="${i}"></label></div><div class="row"><button class="btn sm ghost" data-svoice="${i}">${ic('mic')} ${s.voice?'Voice note added':'Add voice note'}</button><span class="grow"></span><button class="mini" data-smv="${i}|-1" aria-label="Move up">${ic('up').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-smv="${i}|1" aria-label="Move down">${ic('down').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-sdel="${i}" aria-label="Remove">${ic('trash').replace('class="i"','class="i" style="width:16px;height:16px"')}</button></div></div>`).join('')}<button class="btn sec2" data-a="sadd">${ic('plus')} Add step</button>`)}
+ ${sec('s','Preparation steps ('+r.steps.length+')',`${r.steps.map((s,i)=>`<div class="sub"><div class="lbl">Step ${i+1}</div><textarea class="inp" data-s="${i}|t" aria-label="Detailed step">${esc(s.t)}</textarea><input class="inp" data-s="${i}|c" value="${esc(s.c)}" placeholder="Concise version (optional)" aria-label="Concise"><div class="g2"><input class="inp" data-s="${i}|m" value="${s.timer?s.timer/60:''}" placeholder="Timer (min)" inputmode="numeric" aria-label="Timer minutes"><label class="btn sm ghost" style="margin:0">${ic('cam')} ${(s.photo||s.photos)?'Change photo':'Photo'}<input type="file" accept="image/*" hidden data-sph="${i}"></label></div>${s.photo?`<div class="cov" style="aspect-ratio:16/9"><img src="${s.photo}" alt="Step photo"></div><button class="link small" data-sphdel="${i}">Remove photo</button>`:''}<div class="row"><button class="btn sm ghost" data-svoice="${i}">${ic('mic')} ${(vFor(r,s).length||s.voice)?'Voice notes ('+(vFor(r,s).length||1)+')':'Add voice note'}</button><span class="grow"></span><button class="mini" data-smv="${i}|-1" aria-label="Move up">${ic('up').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-smv="${i}|1" aria-label="Move down">${ic('down').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-sdel="${i}" aria-label="Remove">${ic('trash').replace('class="i"','class="i" style="width:16px;height:16px"')}</button></div></div>`).join('')}<button class="btn sec2" data-a="sadd">${ic('plus')} Add step</button>`)}
  ${sec('p','Photographs',`<div class="thumbs">${r.photo?`<div class="cov"><img src="${r.photo}" alt="Cover"></div>`:''}</div><label class="btn sec2" style="margin:0">${ic('cam')} ${r.photo?'Change cover photo':'Add cover photo'}<input type="file" accept="image/*" hidden data-cover></label><p class="tiny mute" style="margin:0">Photos are compressed and kept on this device in the prototype.</p>`)}
- ${sec('v','Voice note',`<p class="small mute" style="margin:0">${r.voice?'1 recording attached.':'No recording yet.'}</p><button class="btn sec2" data-a="recvoice">${ic('mic')} ${r.voice?'Record another':'Record a voice note'}</button>`)}
+ ${sec('v','Voice note',`${vArr(r).map(v=>`<div class="sub"><div class="row sp"><span class="small mute">${voiceLabel(r,v)} · ${fmtT(v.dur||0)}</span><button class="mini" data-vdel="${v.id}" aria-label="Delete recording">${ic('trash').replace('class="i"','class="i" style="width:16px;height:16px"')}</button></div>${v.url?`<audio controls preload="none" src="${v.url}"></audio>`:''}${v.text?`<div class="small">${esc(v.text)}</div>`:''}</div>`).join('')||`<p class="small mute" style="margin:0">${r.voice?'1 recording attached.':'No recording yet.'}</p>`}<button class="btn sec2" data-a="recvoice">${ic('mic')} ${r.voice?'Record another':'Record a voice note'}</button>`)}
  ${sec('a','Notes and links',`<div class="fld"><label for="f-tips">Cooking tips</label><textarea class="inp" id="f-tips" data-f="tips">${esc(r.tips)}</textarea></div><div class="fld"><label for="f-family">Family notes</label><textarea class="inp" id="f-family" data-f="family">${esc(r.family)}</textarea></div><div class="fld"><label for="f-var">Variations</label><textarea class="inp" id="f-var" data-f="variants">${esc(r.variants)}</textarea></div>${r.links.map((l,i)=>`<div class="row sp"><span class="grow small"><b>${esc(l.title||l.url)}</b></span><button class="mini" data-ldel="${i}" aria-label="Remove link">${ic('x').replace('class="i"','class="i" style="width:16px;height:16px"')}</button></div>`).join('')}<button class="btn sec2" data-a="addlink">${ic('link')} Add a link</button>`)}
  </div><div class="foot"><button class="btn ghost" data-a="edsavedraft" style="flex:1">Save draft</button><button class="btn" data-a="edsave" style="flex:1.4">Save recipe</button></div></div>`}
 function newEd(kind){const r=blank();U.ed={r,isNew:true,open:{d:true,i:kind==='manual',s:kind==='manual',p:kind==='photo',v:kind==='voice',a:kind==='link'},note:''};
@@ -364,11 +374,15 @@ function saveEd(draft){const e=U.ed,r=e.r;if(!r.name.trim()){toast('Give the rec
  if(e.isNew){st.recipes.unshift(r);if(!r.cbs.includes(st.cur))r.cbs=[st.cur]}else{const i=st.recipes.findIndex(x=>x.id===r.id);st.recipes[i]=r}
  save();U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed');draw();toast(draft?'Saved as draft':'Recipe saved')}
 function compress(file,cb){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{const m=900,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.72))};im.src=fr.result};fr.readAsDataURL(file)}
-// Voice: prototype simulation only (microphone access arrives in Stage 2)
+// Voice recording: real microphone on the installed app, timer-only demo in the artifact preview.
+const REAL_REC=!!(CLOUD&&window.MediaRecorder&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia);
+const SR_=window.SpeechRecognition||window.webkitSpeechRecognition;
+function stopSR(v){try{if(v.sr)v.sr.stop()}catch(e){}v.sr=null}
+function startSR(v){if(!SR_)return;try{const sr=new SR_();sr.continuous=true;sr.interimResults=false;sr.lang=navigator.language||'en-IN';sr.onresult=ev=>{for(let i=ev.resultIndex;i<ev.results.length;i++)if(ev.results[i].isFinal)v.text=((v.text||'')+' '+ev.results[i][0].transcript).trim()};sr.onerror=()=>{};sr.start();v.sr=sr}catch(e){}}
+function vcleanup(v){if(!v)return;clearInterval(v.iv);stopSR(v);try{if(v.mr&&v.mr.state!=='inactive'){v.mr.onstop=null;v.mr.stop()}}catch(e){}try{if(v.stream)v.stream.getTracks().forEach(t=>t.stop())}catch(e){}}
 function sheetVoice(){const v=U.vs||(U.vs={s:'idle',t:0});
- return `<h3>${v.s==='done'?'Your recording':'Record a voice note'}</h3><div class="note warn" style="margin-bottom:12px">Prototype: the timer runs but no sound is captured. Real recording and transcription arrive in Stage 2.</div>
- <div style="text-align:center"><div class="tm" id="vt">${fmtT(v.t)}</div>${v.s==='done'?`<p class="mute small">Edit the transcript text yourself after saving.</p>`:`<div style="margin:14px 0"><button class="rec" data-a="vrec" aria-label="${v.s==='rec'?'Pause':'Record'}">${ic(v.s==='rec'?'pause':'mic')}</button></div><p class="small mute">${v.s==='idle'?'Tap to start':v.s==='rec'?'Recording. Tap to pause.':'Paused. Tap to resume.'}</p>`}</div>
- <div class="row" style="margin-top:10px"><button class="btn ghost" data-a="vcancel" style="flex:1">Cancel</button><button class="btn" data-a="vsave" style="flex:1" ${v.t?'':'disabled'}>Save</button></div>`}
+ if(v.s==='done')return `<h3>Your recording</h3>${v.url?`<audio controls src="${v.url}"></audio>`:'<div class="note warn">Preview only. No sound was captured in the demo.</div>'}<div class="fld" style="margin-top:10px"><label for="v-text">Transcript (optional, you can edit it)</label><textarea class="inp" id="v-text" placeholder="Type or paste what was said">${esc(v.text||'')}</textarea></div><div class="row" style="margin-top:10px"><button class="btn ghost" data-a="vcancel" style="flex:1">Discard</button><button class="btn" data-a="vsave" style="flex:1">Save</button></div>`;
+ return `<h3>Record a voice note</h3>${REAL_REC?'':'<div class="note warn" style="margin-bottom:12px">Demo: the timer runs but no sound is captured. Recording works in the installed app.</div>'}<div style="text-align:center"><div class="tm" id="vt">${fmtT(v.t)}</div><div style="margin:14px 0"><button class="rec" data-a="vrec" aria-label="${v.s==='rec'?'Pause':'Record'}">${ic(v.s==='rec'?'pause':'mic')}</button></div><p class="small mute">${v.s==='idle'?'Tap to start':v.s==='rec'?'Recording. Tap to pause.':'Paused. Tap to resume.'}</p>${SR_&&REAL_REC?`<label class="row small" style="justify-content:center;gap:8px;margin-top:6px"><input type="checkbox" id="v-tr" ${v.tr?'checked':''}> Try to write a transcript as you speak</label>`:''}</div><div class="row" style="margin-top:10px"><button class="btn ghost" data-a="vcancel" style="flex:1">Cancel</button><button class="btn" data-a="vfinish" style="flex:1" ${v.t?'':'disabled'}>Stop and review</button></div>`}
 function sheetLink(){return `<h3>Save a link</h3><div class="fld"><label for="l-url">Web address</label><input class="inp" id="l-url" placeholder="https://" inputmode="url"></div><div class="fld" style="margin-top:8px"><label for="l-title">Title</label><input class="inp" id="l-title" placeholder="Name this link"></div><div class="fld" style="margin-top:8px"><label for="l-desc">Your notes (optional)</label><input class="inp" id="l-desc"></div><div class="note" style="margin-top:10px">Only the link, title and your notes are saved. The prototype does not fetch or copy recipe instructions from websites.</div><div class="row" style="margin-top:12px"><button class="btn ghost" data-a="closesheet" style="flex:1">Cancel</button><button class="btn" data-a="savelink" style="flex:1">Save link</button></div>`}
 
 function sheetHtml(s){
@@ -412,7 +426,7 @@ const SESS_KEY='kj-sess';
 let sess=null;try{sess=JSON.parse(localStorage.getItem(SESS_KEY)||'null')}catch(e){}
 let base=null,syncing=false,again=false,syncT=null,polling=false;
 const J=JSON.stringify;
-const BODYK=['desc','cuisine','cat','tags','prep','cook','diff','serv','ings','steps','tips','family','variants','links','voice','photoPath'];
+const BODYK=['desc','cuisine','cat','tags','prep','cook','diff','serv','ings','steps','tips','family','variants','links','voice','voices','photoPath'];
 const offErr=()=>Object.assign(new Error('You are offline'),{offline:true});
 async function api(path,o={}){
  const auth=o.auth!==false;if(auth)await ensureToken();
@@ -433,7 +447,7 @@ const sendCode=email=>api('/auth/v1/otp',{method:'POST',body:{email,create_user:
 const verifyCode=async(email,token)=>setSess(await api('/auth/v1/verify',{method:'POST',body:{type:'email',email,token},auth:false}));
 
 // ---- rows <-> app state
-const rRow=r=>{const body={};BODYK.forEach(k=>body[k]=r[k]===undefined?null:r[k]);return{name:r.name,group_id:r.group||null,is_private:!!r.priv,is_draft:!!r.draft,by_name:uname(r.by),entered_name:uname(r.entered),body}};
+const rRow=r=>{const body={};BODYK.forEach(k=>body[k]=r[k]===undefined?null:r[k]);body.steps=(r.steps||[]).map(x=>{const o=Object.assign({},x);delete o.photo;return o});body.voices=(r.voices||[]).map(x=>{const o=Object.assign({},x);delete o.url;return o});return{name:r.name,group_id:r.group||null,is_private:!!r.priv,is_draft:!!r.draft,by_name:uname(r.by),entered_name:uname(r.entered),body}};
 function snap(){
  const s={kj_cookbooks:{},kj_members:{},kj_recipes:{},kj_recipe_cookbooks:{},kj_favourites:{},kj_cooked:{},kj_plan:{},kj_stock:{},kj_shop:{}};
  st.cookbooks.forEach(c=>{s.kj_cookbooks[c.id]={name:c.name,contrib_own_only:!!c.contribOwnOnly};c.members.forEach(m=>{s.kj_members[c.id+'|'+m.u]={role:m.role}})});
@@ -446,8 +460,10 @@ function snap(){
 function hasPending(){if(!base)return false;const c=snap();return Object.keys(c).some(t=>{const a=c[t],b=base[t]||{},ka=Object.keys(a),kb=Object.keys(b);return ka.length!==kb.length||ka.some(k=>!b[k]||J(b[k])!==J(a[k]))})}
 const sig=()=>J([snap(),st.users]);
 async function signPhotos(rs){
- const ps=rs.filter(r=>r.photoPath).map(r=>r.photoPath);if(!ps.length)return;
- try{const out=await api('/storage/v1/object/sign/kj-media',{method:'POST',body:{expiresIn:604800,paths:ps}});const m={};(out||[]).forEach(o=>{if(o.signedURL)m[o.path]=KJ_CONFIG.url+'/storage/v1'+o.signedURL});rs.forEach(r=>{if(r.photoPath)r.photo=m[r.photoPath]||''})}catch(e){}}
+ const ps=[];rs.forEach(r=>{if(r.photoPath)ps.push(r.photoPath);(r.steps||[]).forEach(x=>{if(x.photoPath)ps.push(x.photoPath)});(r.voices||[]).forEach(v=>{if(v.path)ps.push(v.path)})});
+ if(!ps.length)return;
+ try{const out=await api('/storage/v1/object/sign/kj-media',{method:'POST',body:{expiresIn:604800,paths:ps}});const m={};(out||[]).forEach(o=>{if(o.signedURL)m[o.path]=KJ_CONFIG.url+'/storage/v1'+o.signedURL});
+  rs.forEach(r=>{if(r.photoPath)r.photo=m[r.photoPath]||'';(r.steps||[]).forEach(x=>{if(x.photoPath)x.photo=m[x.photoPath]||''});(r.voices||[]).forEach(v=>{if(v.path)v.url=m[v.path]||''})})}catch(e){}}
 async function pull(){
  const me=sess.user.id,g=q=>api('/rest/v1/'+q);
  const [mem,cbs,recs,rc,fav,ck,plan,stock,shop]=await Promise.all([g('kj_members?select=*'),g('kj_cookbooks?select=*&order=created_at'),g('kj_recipes?select=*&order=created_at.desc'),g('kj_recipe_cookbooks?select=recipe_id,cookbook_id'),g('kj_favourites?select=recipe_id'),g('kj_cooked?select=id,recipe_id,cooked_on,user_id'),g('kj_plan?select=*'),g('kj_stock?select=*&order=name'),g('kj_shop?select=*&order=created_at')]);
@@ -460,7 +476,7 @@ async function pull(){
   cookbooks:cbs.map(c=>({id:c.id,name:c.name,shared:c.shared,contribOwnOnly:c.contrib_own_only,members:mem.filter(m=>m.cookbook_id===c.id).map(m=>({u:m.user_id,role:m.role}))})),
   recipes:recs.map(r=>{const b=r.body||{},by=r.by_user||('gone:'+r.id),en=r.entered_by||('gone2:'+r.id);
    if(!users[by])users[by]={id:by,name:r.by_name||'A former member'};if(!users[en])users[en]={id:en,name:r.entered_name||'A former member'};
-   return Object.assign({},b,{id:r.id,name:r.name,group:r.group_id||'',priv:r.is_private,draft:r.is_draft,by,entered:en,created:r.created_at.slice(0,10),updated:r.updated_at.slice(0,10),version:r.version,cbs:links[r.id]||[],fav:favs.has(r.id),lastCooked:last[r.id]||null,viewed:views[r.id]||null,tags:b.tags||[],ings:b.ings||[],steps:b.steps||[],links:b.links||[],photo:''})}),
+   return Object.assign({},b,{id:r.id,name:r.name,group:r.group_id||'',priv:r.is_private,draft:r.is_draft,by,entered:en,created:r.created_at.slice(0,10),updated:r.updated_at.slice(0,10),version:r.version,cbs:links[r.id]||[],fav:favs.has(r.id),lastCooked:last[r.id]||null,viewed:views[r.id]||null,tags:b.tags||[],voices:b.voices||[],ings:b.ings||[],steps:b.steps||[],links:b.links||[],photo:''})}),
   plan:plan.map(p=>({id:p.id,cb:p.cookbook_id,date:p.plan_date,meal:p.meal,rid:p.recipe_id})),
   stock:stock.map(x=>({id:x.id,cb:x.cookbook_id,n:x.name,q:x.qty,u:x.unit,st:x.status,note:x.note})),
   shop:shop.map(x=>({id:x.id,cb:x.cookbook_id,n:x.name,done:x.done})),
@@ -477,9 +493,19 @@ async function upload(path,blob){
  await ensureToken();let r;
  try{r=await fetch(KJ_CONFIG.url+'/storage/v1/object/kj-media/'+path,{method:'POST',headers:{apikey:KJ_CONFIG.key,Authorization:'Bearer '+sess.access_token,'Content-Type':blob.type||'image/jpeg'},body:blob})}catch(e){throw offErr()}
  if(!r.ok)throw Object.assign(new Error('Upload failed'),{status:r.status})}
+const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','audio/webm':'webm','audio/mp4':'m4a','audio/mpeg':'mp3','audio/wav':'wav'};
+async function putData(r,dataUrl,kind,id){
+ const cbid=r.cbs[0];if(!cbid)return null;
+ const blob=await (await fetch(dataUrl)).blob(),mime=(blob.type||'image/jpeg').split(';')[0];
+ const path=cbid+'/'+r.id+'/'+kind+'-'+id+'-'+Date.now().toString(36)+'.'+(EXT[mime]||'bin');
+ await upload(path,new Blob([blob],{type:mime}));return{path,url:await sign1(path)}}
 async function uploadPending(){
- for(const r of st.recipes){if(r.photo&&r.photo.startsWith('data:')&&r.cbs[0]){
-  try{const blob=await (await fetch(r.photo)).blob(),path=r.cbs[0]+'/'+r.id+'/cover-'+Date.now()+'.jpg';await upload(path,blob);r.photoPath=path;r.photo=(await sign1(path))||r.photo;persist()}catch(e){if(e.offline)throw e}}}}
+ for(const r of st.recipes){
+  try{
+   if(r.photo&&r.photo.startsWith('data:')){const o=await putData(r,r.photo,'cover','c');if(o){r.photoPath=o.path;r.photo=o.url||r.photo}}
+   for(const x of r.steps||[])if(x.photo&&x.photo.startsWith('data:')){const o=await putData(r,x.photo,'step',x.id);if(o){x.photoPath=o.path;x.photo=o.url||x.photo}}
+   for(const v of r.voices||[])if(v.url&&v.url.startsWith('data:')){const o=await putData(r,v.url,'voice',v.id);if(o){v.path=o.path;v.url=o.url||v.url}}
+   persist()}catch(e){if(e.offline)throw e}}}
 async function pushDiff(){
  await uploadPending();
  const cur=snap(),me=sess.user.id,Pm={Prefer:'return=minimal'},Pi={Prefer:'return=minimal,resolution=ignore-duplicates'};
@@ -613,7 +639,7 @@ function refocus(id){const e=$('#'+id);if(e){e.focus();const l=e.value.length;tr
 const A={
  mkinvite(e){return cloudInvite(e)},
  menu(){open({t:'menu'})},add(){if(!canAdd())return toast('Viewers cannot add recipes');U.stack=U.stack.filter(s=>s.t!=='add');open({t:'add'})},
- back(){if(U.stack[U.stack.length-1].t==='r')U.rs=null;back()},closesheet(){U.vs=null;U.stv=null;closeSheet()},
+ back(){if(U.stack[U.stack.length-1].t==='r')U.rs=null;back()},closesheet(){vcleanup(U.vs);U.vs=null;U.stv=null;closeSheet()},
  cbsheet(){sheet({t:'cbs'})},favs(){U.tab='recipes';U.f.fav=true;draw()},
  how(){sheet({t:'install'})},hideinstall(){st.install=false;save();draw()},
  fakeplay(){toast('Prototype: no audio is stored yet')},
@@ -631,16 +657,32 @@ const A={
  edcancel(){if(U.ed.dirty)return confirmThen('Discard changes?','Your changes to this recipe will be lost.','Discard',()=>{U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed')});U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed');draw()},
  edsave(){saveEd(false)},edsavedraft(){saveEd(true)},
  recvoice(){U.vs=null;sheet({t:'voice',target:'recipe'})},
- vrec(){const v=U.vs;if(v.s==='rec'){clearInterval(v.iv);v.s='pause'}else{v.s='rec';v.iv=setInterval(()=>{v.t++;const e=$('#vt');if(e)e.textContent=fmtT(v.t)},1000)}draw()},
- vcancel(){if(U.vs)clearInterval(U.vs.iv);U.vs=null;closeSheet()},
- vsave(){const v=U.vs;clearInterval(v.iv);const e=U.ed;if(e){if(v.target==='step'){e.r.steps[v.i].voice=true}else{e.r.voice=(e.r.voice||0)+1}e.dirty=true}U.vs=null;U.sheet=null;draw();toast('Voice note attached')},
+ async vrec(){const v=U.vs;
+  if(v.s==='rec'){clearInterval(v.iv);v.s='pause';try{if(v.mr&&v.mr.state==='recording')v.mr.pause()}catch(e){}stopSR(v);return draw()}
+  v.tr=$('#v-tr')?$('#v-tr').checked:v.tr;
+  if(REAL_REC&&!v.mr){
+   try{v.stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return toast('The microphone is blocked. Allow it in your browser settings.')}
+   const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+   v.chunks=[];v.mr=new MediaRecorder(v.stream,mt?{mimeType:mt}:undefined);v.mr.ondataavailable=ev=>{if(ev.data&&ev.data.size)v.chunks.push(ev.data)};v.mr.start(1000)}
+  else if(v.mr&&v.mr.state==='paused')v.mr.resume();
+  if(v.tr)startSR(v);
+  v.s='rec';v.iv=setInterval(()=>{v.t++;const e=$('#vt');if(e)e.textContent=fmtT(v.t);if(v.t>=300)A.vrec()},1000);draw()},
+ async vfinish(){const v=U.vs;clearInterval(v.iv);stopSR(v);
+  if(v.mr&&v.mr.state!=='inactive'){await new Promise(res=>{v.mr.onstop=res;v.mr.stop()})}
+  if(v.stream)v.stream.getTracks().forEach(t=>t.stop());
+  if(v.chunks&&v.chunks.length){v.url=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(new Blob(v.chunks,{type:(v.mr&&v.mr.mimeType)||'audio/webm'}))})}
+  v.s='done';draw()},
+ vcancel(){vcleanup(U.vs);U.vs=null;closeSheet()},
+ vsave(){const v=U.vs,e=U.ed,txt=$('#v-text')?$('#v-text').value.trim():'';
+  if(e){(e.r.voices=e.r.voices||[]).push({id:uid(),step:v.target==='step'?e.r.steps[v.i].id:null,dur:v.t,url:v.url||'',path:'',by:st.me,at:today(),text:txt});e.dirty=true}
+  U.vs=null;U.sheet=null;draw();toast('Voice note attached')},
  addlink(){sheet({t:'link'})},
  savelink(){const u=$('#l-url').value.trim();if(!u)return toast('Paste a web address');U.ed.r.links.push({id:uid(),url:u,title:$('#l-title').value.trim()||u,desc:$('#l-desc').value.trim()});U.ed.dirty=true;U.sheet=null;draw();toast('Link saved as a bookmark')},
  copyexp(){const t=$('#expout');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>toast('Press and hold to copy'))}catch(e){toast('Press and hold to copy')}}
 };
 if(CLOUD)Object.assign(A,A_cloud);
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-a],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
+ const el=ev.target.closest('[data-vdel],[data-sphdel],[data-a],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
  if(!el)return;const d=el.dataset,t=U.stack[U.stack.length-1];
  if(d.a)return A[d.a]&&A[d.a](el);
  if(d.tab){U.stack=[];stopTimer();U.tab=d.tab;return draw()}
@@ -663,6 +705,8 @@ document.addEventListener('click',ev=>{
  if(d.sdel!==undefined){U.ed.r.steps.splice(+d.sdel,1);return draw()}
  if(d.ldel!==undefined){U.ed.r.links.splice(+d.ldel,1);return draw()}
  if(d.svoice!==undefined){U.vs={s:'idle',t:0,target:'step',i:+d.svoice};return sheet({t:'voice'})}
+ if(d.vdel){U.ed.r.voices=U.ed.r.voices.filter(v=>v.id!==d.vdel);U.ed.dirty=true;return draw()}
+ if(d.sphdel!==undefined){const x=U.ed.r.steps[+d.sphdel];x.photo='';x.photoPath='';U.ed.dirty=true;return draw()}
  if(d.pl){U.plan=d.pl;return draw()}if(d.ps){U.ps=d.ps;return draw()}
  if(d.pdn){U.pd=addDays(U.pd,(+d.pdn)*(U.ps==='week'?7:1));return draw()}
  if(d.padd){const[dt,m,rid]=d.padd.split('|');if(rid){st.plan.push({id:uid(),cb:st.cur,date:dt,meal:m,rid});save();draw();return toast('Planned for tomorrow dinner')}U.pq='';return sheet({t:'padd',date:dt,meal:m})}
@@ -709,7 +753,7 @@ document.addEventListener('change',ev=>{const e=ev.target,d=e.dataset;
  if(e.id==='pdate'&&e.value){U.pd=e.value;return draw()}
  if(U.ed&&(d.f||d.i)&&e.tagName==='SELECT')return document.dispatchEvent(new Event('input')),(()=>{if(d.f){U.ed.r[d.f.replace(/^f-/,'')]=e.value}else{const[i,k]=d.i.split('|');U.ed.r.ings[+i][k]=e.value}U.ed.dirty=true})();
  if(d.cover!==undefined&&e.files[0])return compress(e.files[0],u=>{U.ed.r.photo=u;U.ed.dirty=true;draw();toast('Cover photo added')});
- if(d.sph!==undefined&&e.files[0])return compress(e.files[0],()=>{U.ed.r.steps[+d.sph].photos=1;U.ed.dirty=true;draw();toast('Step photo added')})});
+ if(d.sph!==undefined&&e.files[0])return compress(e.files[0],u=>{const x=U.ed.r.steps[+d.sph];x.photo=u;delete x.photos;U.ed.dirty=true;draw();toast('Step photo added')})});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(U.sheet)return A.closesheet();if(U.stack.length&&U.stack[U.stack.length-1].t!=='ed'&&U.stack[U.stack.length-1].t!=='cook')A.back()}});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(reg=>{const watch=w=>w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){U.update=reg;if(U.boot==='ready'&&!U.ed)draw()}});if(reg.waiting&&navigator.serviceWorker.controller)U.update=reg;reg.addEventListener('updatefound',()=>watch(reg.installing))}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 if(CLOUD)bootCloud();else draw();
