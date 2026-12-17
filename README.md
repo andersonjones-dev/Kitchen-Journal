@@ -48,11 +48,16 @@ Checked so far: sign-in, saving, favourites, reload from the cloud, offline edit
 - "Try to write a transcript as you speak" appears only where the phone supports speech-to-text. It is off by default and never fills in quantities or steps for you.
 - Add a cover photo and one photo per step. Photos are compressed before upload.
 
+## Also included
+
+- Dark theme: Menu, Settings, Appearance (Automatic, Light or Dark).
+- Printable cookbook or single recipe as PDF: Menu, Export and backup.
+- Plan tab: "Make shopping list from this plan" adds the ingredients you do not have in stock.
+
 ## Known limits
 
 - Transcription depends on the phone and browser. It is not available everywhere.
 - Links are saved as bookmarks. Nothing is copied from websites.
-- Export is text or JSON. PDF export is not built.
+- PDF export uses the phone's print screen (choose Save as PDF). It is not a one-tap download.
 - Cookbooks can only be created while online.
-- No dark theme yet.
 - Not yet tried on a real phone with the real database. The sync code was tested against a simulated server and the database rules against the real database.

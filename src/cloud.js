@@ -206,8 +206,9 @@ function viewAuth(){
  return `<div class="main" style="padding-top:8vh"><h1 class="h1">My Kitchen Journal</h1><p class="mute" style="margin:4px 0 20px">Recipes worth remembering.</p>${join&&a.step!=='name'?'<div class="note" style="margin-bottom:12px">You have been invited to a shared cookbook. Sign in to join it.</div>':''}<div class="card">${b}${err}</div><p class="tiny mute" style="margin-top:16px">© 2026 Anderson Jones</p></div>`}
 function viewAccount(){
  const ok=U.sync==='ok';
- return `<div class="screen"><div class="bar"><button class="ib" data-a="back" aria-label="Back">${ic('back')}</button><h2>Account</h2></div><div class="body">
- <div class="card"><div class="lbl">Signed in as</div><p style="margin:4px 0 0;font-weight:600;word-break:break-all">${esc(sess.user.email||'')}</p></div>
+ return `<div class="screen"><div class="bar"><button class="ib" data-a="back" aria-label="Back">${ic('back')}</button><h2>Settings</h2></div><div class="body">
+ <div class="card"><div class="lbl" style="margin-bottom:8px">Appearance</div><div class="seg">${[['system','Automatic'],['light','Light'],['dark','Dark']].map(x=>`<button class="${getTheme()===x[0]?'on':''}" data-theme-set="${x[0]}">${x[1]}</button>`).join('')}</div></div>
+ <div class="card" style="margin-top:12px"><div class="lbl">Signed in as</div><p style="margin:4px 0 0;font-weight:600;word-break:break-all">${esc(sess.user.email||'')}</p></div>
  <div class="card" style="margin-top:12px"><div class="fld"><label for="ac-name">Your name in family cookbooks</label><input class="inp" id="ac-name" value="${esc(st.myName||'')}"></div><button class="btn sec2" style="margin-top:10px" data-a="rename">Save name</button></div>
  <div class="card row sp" style="margin-top:12px"><span><b>Sync</b><br><span class="small mute">${ok?'Everything is saved to the cloud':U.sync==='offline'?'Offline. Changes sync when you reconnect.':'Some changes are not saved yet'}</span></span><span class="dot ${ok?'':'low'}"></span></div>
  <button class="btn ghost full" style="margin-top:16px" data-a="signout">Sign out</button></div></div>`}

@@ -1,5 +1,9 @@
 function refocus(id){const e=$('#'+id);if(e){e.focus();const l=e.value.length;try{e.setSelectionRange(l,l)}catch(x){}}}
 const A={
+ planshop(){const wk=[...Array(7)].map((_,i)=>addDays(U.pd,i-new Date(U.pd+'T12:00:00').getDay()+1)),days=U.ps==='day'?[U.pd]:wk;
+  const ps=st.plan.filter(p=>days.includes(p.date)&&(!p.cb||p.cb===st.cur)&&rec(p.rid));if(!ps.length)return toast('Nothing planned in this period');
+  let n=0;ps.forEach(p=>rec(p.rid).ings.forEach(i=>{const s=setStock(i.n);if(s&&s.st==='Available')return;if(!st.shop.find(x=>x.n.toLowerCase()===i.n.toLowerCase()&&(!x.cb||x.cb===st.cur))){st.shop.push({id:uid(),cb:st.cur,n:i.n,done:false});n++}}));
+  save();toast(n?n+' items added to your shopping list':'You already have everything')},
  mkinvite(e){return cloudInvite(e)},
  menu(){open({t:'menu'})},add(){if(!canAdd())return toast('Viewers cannot add recipes');U.stack=U.stack.filter(s=>s.t!=='add');open({t:'add'})},
  back(){if(U.stack[U.stack.length-1].t==='r')U.rs=null;back()},closesheet(){vcleanup(U.vs);U.vs=null;U.stv=null;closeSheet()},
@@ -45,7 +49,7 @@ const A={
 };
 if(CLOUD)Object.assign(A,A_cloud);
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-vdel],[data-sphdel],[data-a],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
+ const el=ev.target.closest('[data-theme-set],[data-vdel],[data-sphdel],[data-a],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
  if(!el)return;const d=el.dataset,t=U.stack[U.stack.length-1];
  if(d.a)return A[d.a]&&A[d.a](el);
  if(d.tab){U.stack=[];stopTimer();U.tab=d.tab;return draw()}
@@ -68,6 +72,7 @@ document.addEventListener('click',ev=>{
  if(d.sdel!==undefined){U.ed.r.steps.splice(+d.sdel,1);return draw()}
  if(d.ldel!==undefined){U.ed.r.links.splice(+d.ldel,1);return draw()}
  if(d.svoice!==undefined){U.vs={s:'idle',t:0,target:'step',i:+d.svoice};return sheet({t:'voice'})}
+ if(d.themeSet){setTheme(d.themeSet);return draw()}
  if(d.vdel){U.ed.r.voices=U.ed.r.voices.filter(v=>v.id!==d.vdel);U.ed.dirty=true;return draw()}
  if(d.sphdel!==undefined){const x=U.ed.r.steps[+d.sphdel];x.photo='';x.photoPath='';U.ed.dirty=true;return draw()}
  if(d.pl){U.plan=d.pl;return draw()}if(d.ps){U.ps=d.ps;return draw()}
@@ -87,7 +92,7 @@ document.addEventListener('click',ev=>{
  if(d.asUser){st.me=d.asUser;save();return draw()}
  if(d.delbook){const b=st.cookbooks.find(x=>x.id===d.delbook),n=st.recipes.filter(r=>r.cbs.length===1&&r.cbs[0]===b.id).length;return confirmThen('Delete "'+b.name+'"?',n?n+' recipe'+(n>1?'s':'')+' only in this cookbook will move to your other cookbook, not be deleted. Recipes also in other cookbooks stay as they are.':'No recipes will be deleted.','Delete cookbook',()=>{const other=st.cookbooks.find(c=>c.id!==b.id);st.recipes.forEach(r=>{r.cbs=r.cbs.filter(c=>c!==b.id);if(!r.cbs.length)r.cbs=[other.id]});st.cookbooks=st.cookbooks.filter(c=>c.id!==b.id);ensureCb();save();U.stack=[]})}
  if(d.export)return sheet({t:'export',cb:d.export});
- if(d.exp){const c=st.cookbooks.find(x=>x.id===(U.sheet.cb||st.cur));const ids=U.sheet.rid?[U.sheet.rid]:st.recipes.filter(r=>r.cbs.includes(c.id)&&(!r.priv||r.by===st.me)).map(r=>r.id);return exportData(ids,d.exp==='backup'?'Full backup':d.exp==='json'?'Structured data':'Readable cookbook',d.exp)}
+ if(d.exp){if(d.exp==='pdf'){const c0=st.cookbooks.find(x=>x.id===(U.sheet.cb||st.cur));const ids0=U.sheet.rid?[U.sheet.rid]:st.recipes.filter(r=>r.cbs.includes(c0.id)&&(!r.priv||r.by===st.me)&&!r.draft).map(r=>r.id);return printBook(ids0,U.sheet.rid?(rec(U.sheet.rid)||{}).name:c0.name)}const c=st.cookbooks.find(x=>x.id===(U.sheet.cb||st.cur));const ids=U.sheet.rid?[U.sheet.rid]:st.recipes.filter(r=>r.cbs.includes(c.id)&&(!r.priv||r.by===st.me)).map(r=>r.id);return exportData(ids,d.exp==='backup'?'Full backup':d.exp==='json'?'Structured data':'Readable cookbook',d.exp)}
  if(d.export1)return sheet({t:'export',rid:d.export1});
  if(d.stk){U.stv=null;return sheet({t:'stk',id:d.stk})}
  if(d.stv){U.stv=d.stv;const q=$('#st-q')?.value,n=$('#st-n')?.value,nt=$('#st-note')?.value,u=$('#st-u')?.value;draw();if($('#st-q'))$('#st-q').value=q;if($('#st-n'))$('#st-n').value=n||'';if($('#st-note'))$('#st-note').value=nt;if($('#st-u'))$('#st-u').value=u;return}
