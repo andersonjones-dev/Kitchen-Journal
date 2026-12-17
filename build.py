@@ -1,0 +1,20 @@
+import re
+d='/home/claude/kitchen-journal/'
+p1=open(d+'src/p1.html').read()
+p1=re.sub(r'<meta name="claude:[^>]*>\n','',p1)
+p1=p1.replace('<div id="app" class="app"></div>','')
+extra="""<style>
+:root{--pb:max(10px,env(safe-area-inset-bottom,0px))}
+@supports (height:100lvh){:root{--pb:max(10px,calc(env(safe-area-inset-bottom,0px) - clamp(0px,100lvh - 100dvh,60px)))}}
+html,body{height:100%;overflow:hidden;margin:0}
+*{touch-action:manipulation}
+.app{padding-bottom:var(--pb)}
+.tabbar{margin-bottom:0}
+.screen{padding-bottom:var(--pb)}
+.sheet{padding-bottom:calc(22px + var(--pb))}
+</style>"""
+js=''.join(open(d+'src/'+f).read()+'\n' for f in ['p2.js','p3.js','p4.js','p5.js','p6.js','p7.js','cloud.js','p8.js'])
+head='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"><meta name="theme-color" content="#F8F6F0"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kitchen Journal"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" href="icons/favicon-32.png">'
+out=head+p1+extra+'</head><body><div id="app" class="app"></div><script src="config.js"></script><script>\n'+js+'</script></body></html>'
+open(d+'index.html','w').write(out)
+print(len(out))

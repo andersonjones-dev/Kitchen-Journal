@@ -1,0 +1,72 @@
+const emptySt=()=>({v:1,me:null,cur:null,users:[],cookbooks:[],cats:CATS.slice(),recipes:[],plan:[],stock:[],shop:[],history:[],views:{},install:true,myName:''});
+let st;
+if(CLOUD)st=emptySt();else{try{st=JSON.parse(localStorage.getItem('mkj')||'null')}catch(e){}if(!st||st.v!==1)st=seed()}
+const STANDALONE=(()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}})();
+const persist=()=>{try{if(CLOUD){if(st.me){localStorage.setItem('kj-cache-'+st.me,JSON.stringify(st));if(typeof base!=='undefined'&&base)localStorage.setItem('kj-base-'+st.me,JSON.stringify(base))}}else localStorage.setItem('mkj',JSON.stringify(st))}catch(e){}};
+const save=()=>{persist();if(CLOUD&&typeof queueSync==='function')queueSync()};
+const U={boot:CLOUD?'auth':'ready',sync:'ok',tab:'home',stack:[],sheet:null,toast:'',q:'',f:{cat:'',cui:'',fav:false,recent:false,cb:'cur'},ps:'week',pd:today(),as:null,plan:'plan'};
+const cb=()=>st.cookbooks.find(c=>c.id===st.cur)||st.cookbooks[0];
+const uname=id=>(st.users.find(u=>u.id===id)||{name:'Someone'}).name;
+const SK=()=>st.stock.filter(s=>!s.cb||s.cb===st.cur);
+const role=(c=cb())=>((c.members.find(m=>m.u===st.me))||{}).role||'viewer';
+const canAdd=()=>['owner','editor','contributor'].includes(role());
+const canEdit=r=>{const ro=role();return ro==='owner'||ro==='editor'||(ro==='contributor'&&(!cb().contribOwnOnly||r.by===st.me||r.entered===st.me))};
+const rec=id=>st.recipes.find(r=>r.id===id);
+const inCb=r=>r.cbs.includes(st.cur);
+const visible=()=>st.recipes.filter(r=>inCb(r)&&(!r.priv||r.by===st.me));
+const total=r=>(r.prep||0)+(r.cook||0);
+const mins=m=>m?(m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min'):'';
+const fq=q=>q===''||q==null?'':(Math.round(q*100)/100).toString().replace(/\.5$/,'½').replace(/^0½$/,'½');
+const saveR=(r)=>{r.updated=today();save()};
+function toast(m){U.toast=m;draw();clearTimeout(toast.t);toast.t=setTimeout(()=>{U.toast='';draw()},2200)}
+const open=(s)=>{U.stack.push(s);draw()};
+const back=()=>{U.stack.pop();draw()};
+const sheet=(s)=>{U.sheet=s;draw()};
+const closeSheet=()=>{U.sheet=null;draw()};
+function setStock(name){return SK().find(s=>s.n.toLowerCase()===name.toLowerCase())||SK().find(s=>{const a=s.n.toLowerCase(),b=name.toLowerCase();return a.includes(b)||b.includes(a)})}
+function avail(r){const out={have:[],low:[],miss:[]};r.ings.forEach(i=>{const s=setStock(i.n);if(!s||s.st==='Out of stock')out.miss.push(i);else if(s.st==='Low')out.low.push(i);else out.have.push(i)});return out}
+const pctHave=r=>{const a=avail(r);return r.ings.length?Math.round((a.have.length+a.low.length*.5)/r.ings.length*100):0};
+function suggestions(){const v=visible().filter(r=>!r.draft);
+ const fam=v.filter(r=>{const d=daysAgo(r.lastCooked);return d==null||d>=14}).sort((a,b)=>(daysAgo(b.lastCooked)??999)-(daysAgo(a.lastCooked)??999)).slice(0,6).map(r=>({r,why:r.lastCooked?`Not cooked for ${daysAgo(r.lastCooked)} days`:'Saved but never cooked'}));
+ const have=v.map(r=>({r,p:pctHave(r)})).filter(x=>x.p>=60).sort((a,b)=>b.p-a.p).slice(0,6).map(x=>({r:x.r,why:`You have ${x.p}% of the ingredients`}));
+ const cnt=r=>st.history.filter(h=>h.rid===r.id).length;
+ const diff=v.slice().sort((a,b)=>cnt(a)-cnt(b)).slice(0,6).map(r=>({r,why:cnt(r)?`Cooked only ${cnt(r)} time${cnt(r)>1?'s':''}`:'Never cooked yet'}));
+ return{fam,have,diff}}
+function cardH(r,why){return `<button class="hcard" data-open="${r.id}"><div class="cov">${cover(r.name)}</div><div class="t">${esc(r.name)}</div><div class="m">${why?esc(why):mins(total(r))}</div></button>`}
+function rowR(r,extra){const o=avail(r);return `<button class="rrow" data-open="${r.id}"><div class="cov">${cover(r.name)}</div><div class="tx"><div class="tt">${esc(r.name)}${r.fav?' <span style="color:#C8553D">♥</span>':''}</div><div class="small mute">${esc(r.cat||'Uncategorised')}${total(r)?' · '+mins(total(r)):''}</div><div style="margin-top:4px">${r.draft?'<span class="pill warn">Draft</span>':''}${r.priv?'<span class="pill">Private</span>':''}${extra||''}</div></div></button>`}
+function viewHome(){
+ const g=new Date().getHours(),greet=g<12?'Good morning':g<17?'Good afternoon':'Good evening';
+ const v=visible(),sg=suggestions();
+ const recent=v.slice().sort((a,b)=>(b.viewed||'').localeCompare(a.viewed||'')).slice(0,6);
+ const favs=v.filter(r=>r.fav);
+ const cooked=v.filter(r=>r.lastCooked).sort((a,b)=>b.lastCooked.localeCompare(a.lastCooked)).slice(0,6);
+ const up=st.plan.filter(p=>p.date>=today()&&rec(p.rid)&&(!p.cb||p.cb===st.cur)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
+ const stale=sg.fam.slice(0,6);
+ return `<div class="hd"><div><div class="mute small">${greet}, ${esc(uname(st.me))}</div><h1 class="h1">My Kitchen Journal</h1></div><button class="ib" data-a="menu" aria-label="Menu">${ic('menu')}</button></div>
+ <button class="card row sp" style="width:100%;padding:12px 16px" data-a="cbsheet"><span class="row"><span class="ib plain" style="background:var(--tint);color:var(--moss)">${ic('book')}</span><span><span class="lbl">Active cookbook</span><br><b>${esc(cb().name)}</b></span></span>${ic('swap')}</button>
+ <div class="srch" style="margin-top:12px">${ic('search')}<input id="hq" placeholder="Find a recipe or ingredient" aria-label="Find a recipe or ingredient" value=""></div>
+ <button class="btn full" style="margin-top:12px" data-a="add">${ic('plus')} Add a recipe</button>
+ ${up.length?`<div class="sec"><div class="top"><h2 class="h2">Coming up</h2><button class="link" data-tab="plan">Meal plan</button></div><div class="list">${up.map(p=>{const r=rec(p.rid);return `<button class="li" data-open="${r.id}"><span class="grow"><b>${esc(r.name)}</b><br><span class="small mute">${fmtDate(p.date)} · ${p.meal}</span></span>${ic('back').replace('M15 5l-7 7 7 7','M9 5l7 7-7 7')}</button>`}).join('')}</div></div>`:''}
+ ${recent.length?`<div class="sec"><div class="top"><h2 class="h2">Recently viewed</h2></div><div class="hs">${recent.map(r=>cardH(r)).join('')}</div></div>`:''}
+ ${favs.length?`<div class="sec"><div class="top"><h2 class="h2">Favourites</h2><button class="link" data-a="favs">See all</button></div><div class="hs">${favs.map(r=>cardH(r)).join('')}</div></div>`:''}
+ ${cooked.length?`<div class="sec"><div class="top"><h2 class="h2">Recently cooked</h2></div><div class="hs">${cooked.map(r=>cardH(r,'Cooked '+(daysAgo(r.lastCooked)===0?'today':daysAgo(r.lastCooked)+' days ago'))).join('')}</div></div>`:''}
+ ${sg.have.length?`<div class="sec"><div class="top"><h2 class="h2">Suggested for you</h2></div><div class="hs">${sg.have.slice(0,5).map(x=>cardH(x.r,x.why)).join('')}</div></div>`:''}
+ ${stale.length?`<div class="sec"><div class="top"><h2 class="h2">Not cooked in a while</h2></div><div class="hs">${stale.map(x=>cardH(x.r,x.why)).join('')}</div></div>`:''}
+ ${v.length===0?`<div class="empty">${ic('pot')}<p>This cookbook is empty. Add your first recipe in a minute or two.</p></div>`:''}`}
+function viewRecipes(){
+ const f=U.f,q=U.q.trim().toLowerCase();
+ let list=f.cb==='all'?st.recipes.filter(r=>(!r.priv||r.by===st.me)&&r.cbs.some(id=>st.cookbooks.some(c=>c.id===id))):visible();
+ if(f.cat)list=list.filter(r=>r.cat===f.cat);
+ if(f.cui)list=list.filter(r=>r.cuisine===f.cui);
+ if(f.fav)list=list.filter(r=>r.fav);
+ if(f.recent)list=list.filter(r=>r.lastCooked&&daysAgo(r.lastCooked)<=14);
+ let hits={};
+ if(q)list=list.filter(r=>{const n=r.name.toLowerCase().includes(q),i=r.ings.find(x=>x.n.toLowerCase().includes(q)),t=(r.tags||[]).some(x=>x.toLowerCase().includes(q));if(!n&&i)hits[r.id]=i.n;return n||i||t});
+ const cuis=[...new Set(st.recipes.map(r=>r.cuisine).filter(Boolean))];
+ return `<div class="hd"><h1 class="h1">Recipes</h1><button class="ib" data-a="menu" aria-label="Menu">${ic('menu')}</button></div>
+ <div class="srch">${ic('search')}<input id="rq" placeholder="Search by name or ingredient" aria-label="Search recipes" value="${esc(U.q)}"></div>
+ <div class="chips" style="margin-top:10px"><button class="chip ${f.fav?'on':''}" data-f="fav">♥ Favourites</button><button class="chip ${f.recent?'on':''}" data-f="recent">Cooked lately</button><button class="chip ${f.cb==='all'?'on':''}" data-f="cb">All cookbooks</button></div>
+ <div class="chips"><button class="chip ${!f.cat?'on':''}" data-cat="">All categories</button>${st.cats.map(c=>`<button class="chip ${f.cat===c?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <div class="chips"><button class="chip ${!f.cui?'on':''}" data-cui="">Any cuisine</button>${cuis.map(c=>`<button class="chip ${f.cui===c?'on':''}" data-cui="${esc(c)}">${esc(c)}</button>`).join('')}</div>
+ <div class="small mute" style="margin:4px 0 10px">${list.length} recipe${list.length===1?'':'s'}${f.cb==='all'?' across all cookbooks':' in '+esc(cb().name)}</div>
+ ${list.length?list.map(r=>rowR(r,hits[r.id]?`<span class="pill ok">Has ${esc(hits[r.id])}</span>`:'')).join(''):`<div class="empty">${ic('search')}<p>No recipes match. Try fewer filters${canAdd()?' or add a new recipe':''}.</p></div>`}`}
