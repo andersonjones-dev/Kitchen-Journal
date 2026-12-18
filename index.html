@@ -106,7 +106,8 @@ html,body{height:100%;overflow:hidden;margin:0}
 .sheet{padding-bottom:calc(22px + var(--pb))}
 </style></head><body><div id="app" class="app"></div><script src="config.js"></script><script>
 const $=(s,r=document)=>r.querySelector(s);
-const CLOUD=!!(window.KJ_CONFIG&&window.KJ_CONFIG.url);
+let DEMO=false;
+let CLOUD=!!(window.KJ_CONFIG&&window.KJ_CONFIG.url);
 const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 const today=()=>new Date().toISOString().slice(0,10);
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
@@ -334,7 +335,7 @@ function viewBook(id){
  <button class="btn full" style="margin-top:12px" data-usebook="${c.id}">${c.id===st.cur?'This is the active cookbook':'Make active cookbook'}</button>
  ${c.shared?`<div class="sec"><div class="top"><h2 class="h2">Contributors</h2>${isO?`<button class="link" data-invite="${c.id}">Invite</button>`:''}</div><div class="list">${c.members.map(m=>`<div class="li"><span class="av">${esc(uname(m.u)[0])}</span><span class="grow"><b>${esc(uname(m.u))}${m.u===st.me?' (you)':''}</b><br><span class="small mute">${st.recipes.filter(r=>r.by===m.u&&r.cbs.includes(c.id)).length} recipes</span></span>${isO&&m.u!==st.me?`<button class="chip" data-role="${c.id}|${m.u}">${m.role} ${ic('down').replace('class="i"','class="i" style="width:14px;height:14px"')}</button>`:`<span class="pill">${m.role}</span>`}</div>`).join('')}</div>
  ${isO?`<div class="card row sp" style="margin-top:12px"><span class="small">Contributors can only edit their own recipes</span><button class="sw ${c.contribOwnOnly?'on':''}" data-own="${c.id}" aria-label="Toggle"><i></i></button></div>`:''}
- ${CLOUD?'':`<div class="sec"><div class="lbl" style="margin-bottom:6px">Try as a different person</div><div class="chips">${c.members.map(m=>`<button class="chip ${m.u===st.me?'on':''}" data-as-user="${m.u}">${esc(uname(m.u))} (${m.role})</button>`).join('')}</div><p class="tiny mute">Prototype only. This lets you test what each role can do.</p></div>`}`:''}
+ ${CLOUD?'':`<div class="sec"><div class="lbl" style="margin-bottom:6px">Try as a different person</div><div class="chips">${c.members.map(m=>`<button class="chip ${m.u===st.me?'on':''}" data-as-user="${m.u}">${esc(uname(m.u))} (${m.role})</button>`).join('')}</div><p class="tiny mute">Demo only. This lets you test what each role can do.</p></div>`}`:''}
  <div class="sec"><button class="btn sec2 full" data-export="${c.id}">${ic('dl')} Export this cookbook</button></div>
  ${isO&&st.cookbooks.length>1?`<div class="sec"><button class="btn ghost full" style="color:var(--bad)" data-delbook="${c.id}">Delete this cookbook</button><p class="tiny mute">Recipes also in other cookbooks are kept.</p></div>`:''}
  </div></div>`}
@@ -349,7 +350,7 @@ function viewStock(){
 function viewMenu(){
  return `<div class="screen"><div class="bar"><button class="ib" data-a="back" aria-label="Close">${ic('x')}</button><h2>Menu</h2></div><div class="body"><div class="list">
  ${[['stock','shelf','Kitchen stock','What is in your kitchen'],...(CLOUD?[['account','users','Settings','Account, appearance and sync']]:[]),['export','dl','Export and backup','Cookbook, data, restore'],['family','users','Family and access','People in this cookbook'],['about','info','About','Credits and feedback']].map(x=>`<button class="li" data-menu="${x[0]}"><span class="ib plain" style="background:var(--tint);color:var(--moss)">${ic(x[1])}</span><span class="grow"><b>${x[2]}</b><br><span class="small mute">${x[3]}</span></span></button>`).join('')}</div>
- ${CLOUD?'':'<div class="sec"><div class="lbl" style="margin-bottom:6px">Prototype</div><button class="btn ghost full" data-a="resetdemo">Reset sample data</button></div>'}</div></div>`}
+ ${CLOUD?'':'<div class="sec"><div class="lbl" style="margin-bottom:6px">Demo</div><button class="btn ghost full" data-a="resetdemo">Reset sample data</button></div>'}</div></div>`}
 function viewAbout(){return `<div class="screen"><div class="bar"><button class="ib" data-a="back" aria-label="Back">${ic('back')}</button><h2>About</h2></div><div class="body"><div class="card" style="text-align:center;padding:28px 16px"><h1 class="h1">Pinch of Home</h1><p class="mute">Recipes worth remembering.</p><p>Designed by Anderson Jones</p><p class="small mute">© 2026 Anderson Jones. All rights reserved.</p></div><div class="card" style="margin-top:12px"><div class="lbl">Feedback</div><p style="margin:6px 0 0;user-select:all">andy.andersonjones@gmail.com</p></div><div class="note" style="margin-top:12px">${CLOUD?'Your recipes are saved to your account in the cloud and kept on this phone for offline use.':'This is the Stage 1 prototype. Everything is saved on this device only.'}</div></div></div>`}
 
 const cv=r=>r.photo?`<img src="${r.photo}" alt="${esc(r.name)}">`:cover(r.name);
@@ -423,7 +424,7 @@ function draw(){
  let top='';
  if(t){top={r:()=>viewRecipe(t.id),cook:()=>viewCook(t.id),ed:viewEditor,add:viewAddChoice,book:()=>viewBook(t.id),stock:viewStock,mnu:()=>viewMenuScreen(t.id),menu:viewMenu,about:viewAbout,account:()=>viewAccount()}[t.t]()}
  const tab=(k,n,l)=>`<button class="${U.tab===k&&!t?'on':''}" data-tab="${k}" aria-label="${l}">${ic(n)}<span>${l}</span></button>`;
- $('#app').innerHTML=`${CLOUD&&U.sync!=='ok'?`<div class="strip warn"><span>${U.sync==='offline'?'Offline. Changes sync when you reconnect.':U.sync==='error'?'Some changes could not be saved.':'Saving…'}</span></div>`:''}${U.update?`<div class="strip"><span>A new version is ready</span><button class="how" data-a="doupdate">Update</button></div>`:''}${st.install&&!STANDALONE?`<div class="strip"><span>Add this app to your Home Screen</span><button class="how" data-a="how">How</button><button class="x" data-a="hideinstall" aria-label="Dismiss">✕</button></div>`:''}<div class="main" id="main">${body}</div><nav class="tabbar" aria-label="Main">${tab('home','home','Home')}${tab('recipes','book','Recipes')}<button class="add" data-a="add" aria-label="Add recipe">${ic('plus')}</button>${tab('plan','cal','Plan')}${tab('books','shelf','Cookbooks')}</nav>${top}${U.sheet?`<div class="scrim" data-a="closesheet"></div><div class="sheet" role="dialog"><div class="grab"></div>${sheetHtml(U.sheet)}</div>`:''}${U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:''}`;
+ $('#app').innerHTML=`${DEMO?`<div class="strip"><span>Demo with sample recipes. Nothing is saved to an account.</span><button class="how" data-a="exitdemo">Exit</button></div>`:''}${CLOUD&&U.sync!=='ok'?`<div class="strip warn"><span>${U.sync==='offline'?'Offline. Changes sync when you reconnect.':U.sync==='error'?'Some changes could not be saved.':'Saving…'}</span></div>`:''}${U.update?`<div class="strip"><span>A new version is ready</span><button class="how" data-a="doupdate">Update</button></div>`:''}${st.install&&!STANDALONE?`<div class="strip"><span>Add this app to your Home Screen</span><button class="how" data-a="how">How</button><button class="x" data-a="hideinstall" aria-label="Dismiss">✕</button></div>`:''}<div class="main" id="main">${body}</div><nav class="tabbar" aria-label="Main">${tab('home','home','Home')}${tab('recipes','book','Recipes')}<button class="add" data-a="add" aria-label="Add recipe">${ic('plus')}</button>${tab('plan','cal','Plan')}${tab('books','shelf','Cookbooks')}</nav>${top}${U.sheet?`<div class="scrim" data-a="closesheet"></div><div class="sheet" role="dialog"><div class="grab"></div>${sheetHtml(U.sheet)}</div>`:''}${U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:''}`;
  if($('.main'))$('.main').scrollTop=cs;
  const sc=$('#sc-r .body');if(sc&&U.rs!=null){sc.scrollTop=U.rs}}
 function go(id){const r=rec(id);if(!r)return;r.viewed=today();(st.views=st.views||{})[id]=today();persist();U.serv=null;U.mode='detailed';open({t:'r',id})}
@@ -707,7 +708,11 @@ function signOutLocal(){
  const me=sess&&sess.user&&sess.user.id;sess=null;
  try{localStorage.removeItem(SESS_KEY);if(me){localStorage.removeItem('kj-cache-'+me);localStorage.removeItem('kj-base-'+me)}}catch(e){}
  st=emptySt();base=null;U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';U.boot='auth';U.auth={step:'email'};draw()}
+function demoData(){
+ const s=seed();s.menus=[{id:uid(),cb:s.cur||'cb1',name:'Christmas lunch',date:'',guests:12,items:['r1','r3','r7']}];
+ s.terms=[{id:uid(),cb:s.cur||'cb1',kind:'measure',n:"Mum's katori",v:'150'},{id:uid(),cb:s.cur||'cb1',kind:'nick',n:'jeerige',v:'cumin'}];return s}
 async function bootCloud(){
+ if(new URLSearchParams(location.search).get('demo'))return A_cloud.startdemo();
  const j=new URLSearchParams(location.search).get('join');
  if(j){try{localStorage.setItem('kj-join',j)}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}}
  if(!sess){U.boot='auth';U.auth={step:'email'};return draw()}
@@ -745,10 +750,13 @@ async function cloudInvite(e){
   const link=location.origin+location.pathname+'?join='+code;U.sheet={t:'invitelink',link,cb:e.dataset.cb};draw()}
  catch(err){toast(err.offline?'Connect to the internet to invite someone':err.message)}}
 const A_cloud={
+ startdemo(){CLOUD=false;DEMO=true;st=demoData();U.boot='ready';U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';U.sync='ok';draw()},
+ exitdemo(){CLOUD=true;DEMO=false;U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';try{history.replaceState(null,'',location.pathname)}catch(e){}
+  if(sess){enter()}else{st=emptySt();U.boot='auth';U.auth={step:'email'};draw()}},
  async sendcode(){const a=U.auth,em=($('#au-email').value||'').trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em)){a.err='Enter a valid email address';return draw()}
   a.email=em;a.err='';a.busy=true;draw();
   try{await sendCode(em);a.step='code';a.busy=false;a.err=''}catch(e){a.busy=false;a.err=e.offline?'You are offline':e.message}draw()},
- async verify(){const a=U.auth,code=($('#au-code').value||'').replace(/\D/g,'');if(code.length<6){a.err='Enter the 6-digit code from your email';return draw()}
+ async verify(){const a=U.auth,code=($('#au-code').value||'').replace(/\D/g,'');if(code.length<6){a.err='Enter the full code from your email';return draw()}
   a.busy=true;a.err='';draw();
   try{await verifyCode(a.email,code);a.busy=false;await enter()}catch(e){a.busy=false;a.err=e.offline?'You are offline':'That code did not work. Check it or request a new one.';draw()}},
  async savename(){const a=U.auth,n=($('#au-name').value||'').trim();if(!n){a.err='Enter your name';return draw()}
@@ -764,10 +772,10 @@ function viewAuth(){
  const join=(()=>{try{return localStorage.getItem('kj-join')}catch(e){return null}})();
  const err=a.err?`<div class="note warn" style="margin-top:12px" role="alert">${esc(a.err)}</div>`:'';
  let b='';
- if(a.step==='email')b=`<p class="mute">Sign in with your email. We send a 6-digit code, so there is no password to remember.</p><div class="fld"><label for="au-email">Email</label><input class="inp" id="au-email" type="email" inputmode="email" autocomplete="email" value="${esc(a.email||'')}"></div><button class="btn full" style="margin-top:12px" data-a="sendcode" ${a.busy?'disabled':''}>${a.busy?'Sending…':'Send code'}</button>`;
- else if(a.step==='code')b=`<p class="mute">We sent a 6-digit code to <b>${esc(a.email)}</b>. It can take a minute to arrive. Check spam too.</p><div class="fld"><label for="au-code">Code</label><input class="inp" id="au-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="font-size:22px;letter-spacing:.2em;text-align:center"></div><button class="btn full" style="margin-top:12px" data-a="verify" ${a.busy?'disabled':''}>${a.busy?'Checking…':'Sign in'}</button><button class="btn ghost full" style="margin-top:8px" data-a="backemail">Use a different email</button>`;
+ if(a.step==='email')b=`<p class="mute">Sign in with your email. We send an 8-digit code, so there is no password to remember.</p><div class="fld"><label for="au-email">Email</label><input class="inp" id="au-email" type="email" inputmode="email" autocomplete="email" value="${esc(a.email||'')}"></div><button class="btn full" style="margin-top:12px" data-a="sendcode" ${a.busy?'disabled':''}>${a.busy?'Sending…':'Send code'}</button>`;
+ else if(a.step==='code')b=`<p class="mute">We sent an 8-digit code to <b>${esc(a.email)}</b>. It can take a minute to arrive. Check spam too.</p><div class="fld"><label for="au-code">Code</label><input class="inp" id="au-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="font-size:22px;letter-spacing:.2em;text-align:center"></div><button class="btn full" style="margin-top:12px" data-a="verify" ${a.busy?'disabled':''}>${a.busy?'Checking…':'Sign in'}</button><button class="btn ghost full" style="margin-top:8px" data-a="backemail">Use a different email</button>`;
  else b=`<p class="mute">What should your family call you? This name shows next to the recipes you add.</p><div class="fld"><label for="au-name">Your name</label><input class="inp" id="au-name" autocomplete="given-name" value="${esc(localStorage.getItem('kj-name')||'')}"></div><button class="btn full" style="margin-top:12px" data-a="savename">Continue</button>`;
- return `<div class="main" style="padding-top:8vh"><h1 class="h1">Pinch of Home</h1><p class="mute" style="margin:4px 0 20px">Recipes worth remembering.</p>${join&&a.step!=='name'?'<div class="note" style="margin-bottom:12px">You have been invited to a shared cookbook. Sign in to join it.</div>':''}<div class="card">${b}${err}</div><p class="tiny mute" style="margin-top:16px">© 2026 Anderson Jones</p></div>`}
+ return `<div class="main" style="padding-top:8vh"><h1 class="h1">Pinch of Home</h1><p class="mute" style="margin:4px 0 20px">Recipes worth remembering.</p>${join&&a.step!=='name'?'<div class="note" style="margin-bottom:12px">You have been invited to a shared cookbook. Sign in to join it.</div>':''}<div class="card">${b}${err}</div>${a.step==='email'?`<button class="btn sec2 full" style="margin-top:12px" data-a="startdemo">${ic('play')} Try the demo</button><p class="tiny mute" style="margin:6px 0 0;text-align:center">No sign-in. Sample recipes only.</p>`:''}<p class="tiny mute" style="margin-top:16px">© 2026 Anderson Jones</p></div>`}
 function viewAccount(){
  const ok=U.sync==='ok';
  return `<div class="screen"><div class="bar"><button class="ib" data-a="back" aria-label="Back">${ic('back')}</button><h2>Settings</h2></div><div class="body">
@@ -797,7 +805,7 @@ const A={
  makebook(e){if(CLOUD)return cloudMakeBook(e);const n=$('#nb-name').value.trim();if(!n)return toast('Name the cookbook');const sh=e.dataset.shared==='1',id=uid();st.cookbooks.push({id,name:n,shared:sh,members:[{u:st.me,role:'owner'}],contribOwnOnly:true});st.cur=id;save();U.sheet=null;draw();toast('Cookbook created')},
  doinvite(e){const n=$('#iv-name').value.trim();if(!n)return toast('Enter a name');const id=uid();st.users.push({id,name:n});st.cookbooks.find(c=>c.id===e.dataset.cb).members.push({u:id,role:$('#iv-role').value});save();U.sheet=null;draw();toast(n+' added')},
  addstock(){U.stv=null;sheet({t:'stk'})},
- resetdemo(){confirmThen('Reset sample data','This replaces everything in the prototype with the original sample recipes.','Reset',()=>{st=seed();save();U.stack=[];U.tab='home';U.sheet=null;draw();toast('Sample data restored')})},
+ resetdemo(){confirmThen('Reset sample data','This replaces everything in the demo with the original sample recipes.','Reset',()=>{st=DEMO?demoData():seed();save();U.stack=[];U.tab='home';U.sheet=null;draw();toast('Sample data restored')})},
  confirmok(){const f=U.confirm;U.confirm=null;U.sheet=null;f&&f();draw()},
  iadd(){U.ed.r.ings.push(I('','','','',''));draw()},sadd(){U.ed.r.steps.push(S('',''));draw()},
  edcancel(){if(U.ed.dirty)return confirmThen('Discard changes?','Your changes to this recipe will be lost.','Discard',()=>{U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed')});U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed');draw()},

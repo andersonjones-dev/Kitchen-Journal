@@ -18,7 +18,7 @@ Designed by Anderson Jones. © 2026 Anderson Jones. All rights reserved.
 
 ## How it works
 
-- Sign in with an email and a 6-digit code. No password.
+- Sign in with an email and a 8-digit code. No password.
 - Recipes belong to the person who adds them. Cookbooks only link to recipes, so one recipe can sit in several cookbooks without copies.
 - Roles: Owner, Editor, Contributor, Viewer. The database enforces them, not just the screen.
 - A private recipe is visible only to its owner.
@@ -61,6 +61,11 @@ Checked so far: sign-in, saving, favourites, reload from the cloud, offline edit
 - Household measures: Menu, Kitchen stock. Teach "Mum's katori = 150 ml" and use it as a unit; the recipe shows the millilitres.
 - Ingredient nicknames: searching "jeera" finds "cumin". The built-in names are a starter list; add your family's words in Kitchen stock.
 - Cooked-it notes: after cooking, save a one-line note. It shows on the recipe and before you cook it again.
+
+## Demo for buyers
+
+- On the sign-in screen, tap "Try the demo". It opens sample recipes, a sample menu and measures. Nothing is saved to an account and nothing is sent to the cloud. "Exit" returns to sign-in.
+- Share `https://andersonjones-dev.github.io/Kitchen-Journal/?demo=1` to open the demo directly.
 
 ## Known limits
 

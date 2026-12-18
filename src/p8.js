@@ -18,7 +18,7 @@ const A={
  makebook(e){if(CLOUD)return cloudMakeBook(e);const n=$('#nb-name').value.trim();if(!n)return toast('Name the cookbook');const sh=e.dataset.shared==='1',id=uid();st.cookbooks.push({id,name:n,shared:sh,members:[{u:st.me,role:'owner'}],contribOwnOnly:true});st.cur=id;save();U.sheet=null;draw();toast('Cookbook created')},
  doinvite(e){const n=$('#iv-name').value.trim();if(!n)return toast('Enter a name');const id=uid();st.users.push({id,name:n});st.cookbooks.find(c=>c.id===e.dataset.cb).members.push({u:id,role:$('#iv-role').value});save();U.sheet=null;draw();toast(n+' added')},
  addstock(){U.stv=null;sheet({t:'stk'})},
- resetdemo(){confirmThen('Reset sample data','This replaces everything in the prototype with the original sample recipes.','Reset',()=>{st=seed();save();U.stack=[];U.tab='home';U.sheet=null;draw();toast('Sample data restored')})},
+ resetdemo(){confirmThen('Reset sample data','This replaces everything in the demo with the original sample recipes.','Reset',()=>{st=DEMO?demoData():seed();save();U.stack=[];U.tab='home';U.sheet=null;draw();toast('Sample data restored')})},
  confirmok(){const f=U.confirm;U.confirm=null;U.sheet=null;f&&f();draw()},
  iadd(){U.ed.r.ings.push(I('','','','',''));draw()},sadd(){U.ed.r.steps.push(S('',''));draw()},
  edcancel(){if(U.ed.dirty)return confirmThen('Discard changes?','Your changes to this recipe will be lost.','Discard',()=>{U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed')});U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed');draw()},

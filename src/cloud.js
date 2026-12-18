@@ -150,7 +150,11 @@ function signOutLocal(){
  const me=sess&&sess.user&&sess.user.id;sess=null;
  try{localStorage.removeItem(SESS_KEY);if(me){localStorage.removeItem('kj-cache-'+me);localStorage.removeItem('kj-base-'+me)}}catch(e){}
  st=emptySt();base=null;U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';U.boot='auth';U.auth={step:'email'};draw()}
+function demoData(){
+ const s=seed();s.menus=[{id:uid(),cb:s.cur||'cb1',name:'Christmas lunch',date:'',guests:12,items:['r1','r3','r7']}];
+ s.terms=[{id:uid(),cb:s.cur||'cb1',kind:'measure',n:"Mum's katori",v:'150'},{id:uid(),cb:s.cur||'cb1',kind:'nick',n:'jeerige',v:'cumin'}];return s}
 async function bootCloud(){
+ if(new URLSearchParams(location.search).get('demo'))return A_cloud.startdemo();
  const j=new URLSearchParams(location.search).get('join');
  if(j){try{localStorage.setItem('kj-join',j)}catch(e){}try{history.replaceState(null,'',location.pathname)}catch(e){}}
  if(!sess){U.boot='auth';U.auth={step:'email'};return draw()}
@@ -188,10 +192,13 @@ async function cloudInvite(e){
   const link=location.origin+location.pathname+'?join='+code;U.sheet={t:'invitelink',link,cb:e.dataset.cb};draw()}
  catch(err){toast(err.offline?'Connect to the internet to invite someone':err.message)}}
 const A_cloud={
+ startdemo(){CLOUD=false;DEMO=true;st=demoData();U.boot='ready';U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';U.sync='ok';draw()},
+ exitdemo(){CLOUD=true;DEMO=false;U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';try{history.replaceState(null,'',location.pathname)}catch(e){}
+  if(sess){enter()}else{st=emptySt();U.boot='auth';U.auth={step:'email'};draw()}},
  async sendcode(){const a=U.auth,em=($('#au-email').value||'').trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em)){a.err='Enter a valid email address';return draw()}
   a.email=em;a.err='';a.busy=true;draw();
   try{await sendCode(em);a.step='code';a.busy=false;a.err=''}catch(e){a.busy=false;a.err=e.offline?'You are offline':e.message}draw()},
- async verify(){const a=U.auth,code=($('#au-code').value||'').replace(/\D/g,'');if(code.length<6){a.err='Enter the 6-digit code from your email';return draw()}
+ async verify(){const a=U.auth,code=($('#au-code').value||'').replace(/\D/g,'');if(code.length<6){a.err='Enter the full code from your email';return draw()}
   a.busy=true;a.err='';draw();
   try{await verifyCode(a.email,code);a.busy=false;await enter()}catch(e){a.busy=false;a.err=e.offline?'You are offline':'That code did not work. Check it or request a new one.';draw()}},
  async savename(){const a=U.auth,n=($('#au-name').value||'').trim();if(!n){a.err='Enter your name';return draw()}
@@ -207,10 +214,10 @@ function viewAuth(){
  const join=(()=>{try{return localStorage.getItem('kj-join')}catch(e){return null}})();
  const err=a.err?`<div class="note warn" style="margin-top:12px" role="alert">${esc(a.err)}</div>`:'';
  let b='';
- if(a.step==='email')b=`<p class="mute">Sign in with your email. We send a 6-digit code, so there is no password to remember.</p><div class="fld"><label for="au-email">Email</label><input class="inp" id="au-email" type="email" inputmode="email" autocomplete="email" value="${esc(a.email||'')}"></div><button class="btn full" style="margin-top:12px" data-a="sendcode" ${a.busy?'disabled':''}>${a.busy?'Sending…':'Send code'}</button>`;
- else if(a.step==='code')b=`<p class="mute">We sent a 6-digit code to <b>${esc(a.email)}</b>. It can take a minute to arrive. Check spam too.</p><div class="fld"><label for="au-code">Code</label><input class="inp" id="au-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="font-size:22px;letter-spacing:.2em;text-align:center"></div><button class="btn full" style="margin-top:12px" data-a="verify" ${a.busy?'disabled':''}>${a.busy?'Checking…':'Sign in'}</button><button class="btn ghost full" style="margin-top:8px" data-a="backemail">Use a different email</button>`;
+ if(a.step==='email')b=`<p class="mute">Sign in with your email. We send an 8-digit code, so there is no password to remember.</p><div class="fld"><label for="au-email">Email</label><input class="inp" id="au-email" type="email" inputmode="email" autocomplete="email" value="${esc(a.email||'')}"></div><button class="btn full" style="margin-top:12px" data-a="sendcode" ${a.busy?'disabled':''}>${a.busy?'Sending…':'Send code'}</button>`;
+ else if(a.step==='code')b=`<p class="mute">We sent an 8-digit code to <b>${esc(a.email)}</b>. It can take a minute to arrive. Check spam too.</p><div class="fld"><label for="au-code">Code</label><input class="inp" id="au-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="font-size:22px;letter-spacing:.2em;text-align:center"></div><button class="btn full" style="margin-top:12px" data-a="verify" ${a.busy?'disabled':''}>${a.busy?'Checking…':'Sign in'}</button><button class="btn ghost full" style="margin-top:8px" data-a="backemail">Use a different email</button>`;
  else b=`<p class="mute">What should your family call you? This name shows next to the recipes you add.</p><div class="fld"><label for="au-name">Your name</label><input class="inp" id="au-name" autocomplete="given-name" value="${esc(localStorage.getItem('kj-name')||'')}"></div><button class="btn full" style="margin-top:12px" data-a="savename">Continue</button>`;
- return `<div class="main" style="padding-top:8vh"><h1 class="h1">Pinch of Home</h1><p class="mute" style="margin:4px 0 20px">Recipes worth remembering.</p>${join&&a.step!=='name'?'<div class="note" style="margin-bottom:12px">You have been invited to a shared cookbook. Sign in to join it.</div>':''}<div class="card">${b}${err}</div><p class="tiny mute" style="margin-top:16px">© 2026 Anderson Jones</p></div>`}
+ return `<div class="main" style="padding-top:8vh"><h1 class="h1">Pinch of Home</h1><p class="mute" style="margin:4px 0 20px">Recipes worth remembering.</p>${join&&a.step!=='name'?'<div class="note" style="margin-bottom:12px">You have been invited to a shared cookbook. Sign in to join it.</div>':''}<div class="card">${b}${err}</div>${a.step==='email'?`<button class="btn sec2 full" style="margin-top:12px" data-a="startdemo">${ic('play')} Try the demo</button><p class="tiny mute" style="margin:6px 0 0;text-align:center">No sign-in. Sample recipes only.</p>`:''}<p class="tiny mute" style="margin-top:16px">© 2026 Anderson Jones</p></div>`}
 function viewAccount(){
  const ok=U.sync==='ok';
  return `<div class="screen"><div class="bar"><button class="ib" data-a="back" aria-label="Back">${ic('back')}</button><h2>Settings</h2></div><div class="body">

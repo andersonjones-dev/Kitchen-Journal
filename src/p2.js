@@ -1,5 +1,6 @@
 const $=(s,r=document)=>r.querySelector(s);
-const CLOUD=!!(window.KJ_CONFIG&&window.KJ_CONFIG.url);
+let DEMO=false;
+let CLOUD=!!(window.KJ_CONFIG&&window.KJ_CONFIG.url);
 const uid=()=>(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
 const today=()=>new Date().toISOString().slice(0,10);
 const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
