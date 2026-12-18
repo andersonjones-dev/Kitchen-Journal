@@ -130,15 +130,15 @@ async function pushDiff(){
  persist()}
 function setSync(s){if(U.sync!==s){U.sync=s;if(U.boot==='ready'&&!U.ed&&!U.cs&&!U.sheet)draw()}}
 async function syncUp(){
- if(!sess||!base)return;
+ if(DEMO||!sess||!base)return;
  if(syncing){again=true;return}
  syncing=true;
  try{do{again=false;await pushDiff()}while(again);setSync('ok');if(U.conflict){U.conflict=false;draw();toast('Someone changed a recipe first. Your edits were saved as a copy.')}}
  catch(e){if(e.offline)setSync('offline');else if(e.status===401)signOutLocal();else{setSync('error');try{await pull();draw();toast('Some changes were not allowed, so they were undone')}catch(x){}}}
  finally{syncing=false}}
-function queueSync(){if(!sess||!base)return;setSync(navigator.onLine?'pending':'offline');clearTimeout(syncT);syncT=setTimeout(syncUp,500)}
+function queueSync(){if(DEMO||!sess||!base)return;setSync(navigator.onLine?'pending':'offline');clearTimeout(syncT);syncT=setTimeout(syncUp,500)}
 async function pullIdle(){
- if(U.boot!=='ready'||!sess||syncing||U.ed||U.cs||U.sheet)return;
+ if(DEMO||U.boot!=='ready'||!sess||syncing||U.ed||U.cs||U.sheet)return;
  try{if(hasPending()){await syncUp();return}const before=sig();await pull();if(sig()!==before)draw();setSync('ok')}catch(e){if(e.offline)setSync('offline')}}
 function startPolling(){if(polling)return;polling=true;
  addEventListener('online',()=>{syncUp().then(pullIdle)});addEventListener('offline',()=>setSync('offline'));
@@ -227,4 +227,5 @@ function viewAccount(){
  <div class="card" style="margin-top:12px"><div class="lbl">Signed in as</div><p style="margin:4px 0 0;font-weight:600;word-break:break-all">${esc(sess.user.email||'')}</p></div>
  <div class="card" style="margin-top:12px"><div class="fld"><label for="ac-name">Your name in family cookbooks</label><input class="inp" id="ac-name" value="${esc(st.myName||'')}"></div><button class="btn sec2" style="margin-top:10px" data-a="rename">Save name</button></div>
  <div class="card row sp" style="margin-top:12px"><span><b>Sync</b><br><span class="small mute">${ok?'Everything is saved to the cloud':U.sync==='offline'?'Offline. Changes sync when you reconnect.':'Some changes are not saved yet'}</span></span><span class="dot ${ok?'':'low'}"></span></div>
+ <div class="card" style="margin-top:12px"><div class="row sp"><span><b>Demo</b><br><span class="small mute">Sample recipes to show others. Your own recipes stay untouched.</span></span><button class="btn sm sec2" data-a="startdemo">Try the demo</button></div></div>
  <button class="btn ghost full" style="margin-top:16px" data-a="signout">Sign out</button></div></div>`}
