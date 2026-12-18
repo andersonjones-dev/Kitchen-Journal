@@ -1,13 +1,18 @@
 <title>Pinch of Home</title>
-<meta name="claude:search" content="Mobile-first clickable prototype of a personal and shared family cookbook app. Browse sample recipes, add recipes by writing, voice, photo or link, cook step by step, plan meals, track kitchen stock, switch cookbooks and test family permissions. Warm sage and cream look; resembles a digital recipe box or cookbook app.">
+<meta name="claude:search" content="Mobile-first clickable prototype of a personal and shared family cookbook app. Browse sample recipes, add recipes by writing, voice, photo or link, cook step by step, plan meals, track kitchen stock, switch cookbooks and test family permissions. Banana leaf green look with a Picnic gingham alternative; resembles a digital recipe box or cookbook app.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@500;700&family=Mulish:wght@400;600;700&family=Nunito:wght@400;600;700&family=Young+Serif&display=swap">
 <style>
 /* Layout: one phone-width app column. Slim installable strip on top, scrolling page, floating 5-item tab bar, full-screen panels and bottom sheets layered inside the app. */
-:root{--bg:#F8F6F0;--card:#fff;--ink:#292C28;--mute:#6C6C65;--soft:#85857D;--sage:#82947A;--moss:#626D50;--line:#E6E2D5;--tint:#EDF0E8;--warn:#A8620F;--bad:#A4452F;--ok:#4F7A4A;
---btn:#626D50;--warnbg:#F6E8D3;--warnfg:#A8620F;--badbg:#F4DDD6;--badfg:#A4452F;--okbg:#E1EDDD;--okfg:#4F7A4A;--serif:'Fraunces',Georgia,'Times New Roman',serif;--sans:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1B1D19;--card:#262925;--ink:#ECEAE2;--mute:#A3A398;--soft:#8A8A80;--sage:#8FA286;--moss:#A9BC9B;--line:#3A3D36;--tint:#2F352B;--warn:#E3B567;--bad:#E59A86;--ok:#9AD093;--btn:#5C6B4A;--warnbg:#4A3A1F;--warnfg:#E3B567;--badbg:#4A2A22;--badfg:#E59A86;--okbg:#2A3D27;--okfg:#9AD093;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1B1D19;--card:#262925;--ink:#ECEAE2;--mute:#A3A398;--soft:#8A8A80;--sage:#8FA286;--moss:#A9BC9B;--line:#3A3D36;--tint:#2F352B;--warn:#E3B567;--bad:#E59A86;--ok:#9AD093;--btn:#5C6B4A;--warnbg:#4A3A1F;--warnfg:#E3B567;--badbg:#4A2A22;--badfg:#E59A86;--okbg:#2A3D27;--okfg:#9AD093;color-scheme:dark}
+:root{--bg:#F1F5DF;--card:#FDFEF8;--ink:#1B2A14;--mute:#5C6D51;--soft:#7B8B70;--sage:#5E9A2E;--moss:#2F6B2A;--line:#D2DEB0;--tint:#DCE8BC;--btn:#2F6B2A;--d1:#4A8A2A;--d2:#6BA838;--warn:#A8620F;--bad:#A4452F;--ok:#4F7A4A;--warnbg:#F6E8D3;--warnfg:#A8620F;--badbg:#F4DDD6;--badfg:#A4452F;--okbg:#E1EDDD;--okfg:#4F7A4A;--hw:700;--hbw:500;--deco:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2714%27 height=%2716%27%3E%3Cpath d=%27M0 8L14 0M0 8L14 16%27 stroke=%27%23B5D464%27 stroke-width=%271%27 fill=%27none%27 opacity=%27.6%27/%3E%3Cpath d=%27M0 8H14%27 stroke=%27%23E4EDB0%27 stroke-width=%272%27/%3E%3C/svg%3E") 0 0/14px 16px repeat-x,linear-gradient(105deg,rgba(255,255,255,.2),transparent 45%),linear-gradient(var(--d1),var(--d2) 50%,var(--d1));--serif:'Lora',Georgia,'Times New Roman',serif;--sans:'Mulish',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#162015;--card:#1F2B1D;--ink:#E8EFDA;--mute:#A5B596;--soft:#889878;--sage:#7DB04A;--moss:#9CCB6A;--line:#34452F;--tint:#263823;--btn:#3D7A33;--d1:#2E5A20;--d2:#3F7A2C;--warn:#E3B567;--bad:#E59A86;--ok:#9AD093;--warnbg:#4A3A1F;--warnfg:#E3B567;--badbg:#4A2A22;--badfg:#E59A86;--okbg:#2A3D27;--okfg:#9AD093;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#162015;--card:#1F2B1D;--ink:#E8EFDA;--mute:#A5B596;--soft:#889878;--sage:#7DB04A;--moss:#9CCB6A;--line:#34452F;--tint:#263823;--btn:#3D7A33;--d1:#2E5A20;--d2:#3F7A2C;--warn:#E3B567;--bad:#E59A86;--ok:#9AD093;--warnbg:#4A3A1F;--warnfg:#E3B567;--badbg:#4A2A22;--badfg:#E59A86;--okbg:#2A3D27;--okfg:#9AD093;color-scheme:dark}
+:root[data-look="picnic"]{--bg:#FBF6EC;--card:#FFFFFF;--ink:#2E2420;--mute:#75655A;--soft:#8A7B70;--sage:#E9A23B;--moss:#C8442F;--line:#EADFCF;--tint:#F8E4DC;--btn:#C8442F;--g:rgba(200,68,47,.30);--gb:#FFFDF8;--warn:#A8620F;--bad:#A4452F;--ok:#4F7A4A;--warnbg:#F6E8D3;--warnfg:#A8620F;--badbg:#F4DDD6;--badfg:#A4452F;--okbg:#E1EDDD;--okfg:#4F7A4A;--hw:400;--hbw:400;--deco:linear-gradient(90deg,var(--g) 50%,transparent 50%) 0 0/12px 12px,linear-gradient(var(--g) 50%,transparent 50%) 0 0/12px 12px,var(--gb);--serif:'Young Serif',Georgia,serif;--sans:'Nunito',system-ui,-apple-system,'Segoe UI',sans-serif}
+@media (prefers-color-scheme:dark){:root[data-look="picnic"]:not([data-theme="light"]){--bg:#231B18;--card:#2E2420;--ink:#F3E9DF;--mute:#B3A296;--soft:#9A8A7E;--sage:#E9A23B;--moss:#EE8A74;--line:#46372F;--tint:#3A2A25;--btn:#B8402C;--g:rgba(238,138,116,.28);--gb:#2A201C;--warn:#E3B567;--bad:#E59A86;--ok:#9AD093;--warnbg:#4A3A1F;--warnfg:#E3B567;--badbg:#4A2A22;--badfg:#E59A86;--okbg:#2A3D27;--okfg:#9AD093;}}
+:root[data-look="picnic"][data-theme="dark"]{--bg:#231B18;--card:#2E2420;--ink:#F3E9DF;--mute:#B3A296;--soft:#9A8A7E;--sage:#E9A23B;--moss:#EE8A74;--line:#46372F;--tint:#3A2A25;--btn:#B8402C;--g:rgba(238,138,116,.28);--gb:#2A201C;--warn:#E3B567;--bad:#E59A86;--ok:#9AD093;--warnbg:#4A3A1F;--warnfg:#E3B567;--badbg:#4A2A22;--badfg:#E59A86;--okbg:#2A3D27;--okfg:#9AD093;}
+/* Look: the leaf cards keep two sharp corners. A thin band of leaf veins (or gingham) runs across the top of each page. */
+:root:not([data-look="picnic"]) .card,:root:not([data-look="picnic"]) .opt{border-radius:4px 22px 4px 22px}
+.main::before,.screen::before{content:"";display:block;flex:none;height:14px;background:var(--deco);border-radius:0 0 10px 10px;margin-bottom:2px}
 html,body{height:100%}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--sans);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));touch-action:manipulation}
@@ -17,7 +22,7 @@ button{cursor:pointer;background:none;border:0;padding:0;text-align:left}
 .main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:12px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 :focus-visible{outline:2px solid var(--moss);outline-offset:2px}
-h1,h2,h3{margin:0;font-family:var(--serif);font-weight:600;letter-spacing:-.01em;text-wrap:balance}
+h1,h2,h3{margin:0;font-family:var(--serif);font-weight:var(--hw,600);letter-spacing:-.01em;text-wrap:balance}
 .h1{font-size:30px;line-height:1.1}.h2{font-size:21px}
 .lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:600}
 .mute{color:var(--mute)}.small{font-size:14px}.tiny{font-size:13px}
@@ -84,7 +89,7 @@ textarea.inp{min-height:84px;resize:vertical}
 .sub{background:var(--bg);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .mini{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center}
 .thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.thumbs .cov{aspect-ratio:1}
-.big{font-family:var(--serif);font-size:27px;line-height:1.3;font-weight:500}
+.big{font-family:var(--serif);font-size:27px;line-height:1.3;font-weight:var(--hbw,500)}
 .prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;background:var(--moss)}
 .tm{font-family:var(--sans);font-variant-numeric:tabular-nums;font-size:34px;font-weight:600}
 .rec{width:84px;height:84px;border-radius:50%;background:var(--bad);color:#fff;display:inline-flex;align-items:center;justify-content:center}

@@ -1,5 +1,5 @@
 // Bump VERSION on every change so phones save a fresh copy. Only caches with this app's own prefix are touched.
-const PREFIX='kitchen-journal-',VERSION=PREFIX+'v5';
+const PREFIX='kitchen-journal-',VERSION=PREFIX+'v6';
 const FILES=['./','index.html','config.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png','icons/favicon-32.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith(PREFIX)&&k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});

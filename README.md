@@ -50,7 +50,7 @@ Checked so far: sign-in, saving, favourites, reload from the cloud, offline edit
 
 ## Also included
 
-- Dark theme: Menu, Settings, Appearance (Automatic, Light or Dark).
+- Looks: Banana Leaf (default) and Picnic (red gingham). Menu, Settings, Look. Each also has a dark version: Brightness (Automatic, Light or Dark). The demo has the same choice under Menu, Appearance.
 - Printable cookbook or single recipe as PDF: Menu, Export and backup.
 - Plan tab: "Make shopping list from this plan" adds the ingredients you do not have in stock.
 

@@ -1,9 +1,13 @@
 const darkNow=t=>t==='dark'||(t!=='light'&&!!(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches));
 let _tc='';
+const LOOKC={leaf:['#F1F5DF','#162015'],picnic:['#FBF6EC','#231B18']};
+const getLook=()=>{try{return localStorage.getItem('kj-look')==='picnic'?'picnic':'leaf'}catch(e){return 'leaf'}};
 function applyTheme(t){const h=document.documentElement;if(t==='light'||t==='dark')h.setAttribute('data-theme',t);else h.removeAttribute('data-theme');
- const c=darkNow(t)?'#1B1D19':'#F8F6F0';if(c!==_tc){_tc=c;let m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',c)}}
+ const L=getLook();if(L==='picnic')h.setAttribute('data-look','picnic');else h.removeAttribute('data-look');
+ const c=LOOKC[L][darkNow(t)?1:0];if(c!==_tc){_tc=c;let m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',c)}}
 const getTheme=()=>{try{return localStorage.getItem('kj-theme')||'system'}catch(e){return 'system'}};
 const setTheme=t=>{try{if(t==='system')localStorage.removeItem('kj-theme');else localStorage.setItem('kj-theme',t)}catch(e){}applyTheme(t)};
+const setLook=l=>{try{localStorage.setItem('kj-look',l)}catch(e){}applyTheme(getTheme())};
 applyTheme(getTheme());
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(getTheme()==='system')applyTheme('system')})}catch(e){}
 const emptySt=()=>({v:1,me:null,cur:null,users:[],cookbooks:[],cats:CATS.slice(),recipes:[],plan:[],stock:[],shop:[],history:[],menus:[],terms:[],views:{},install:true,myName:''});
