@@ -12,7 +12,7 @@ const A={
  fakeplay(){toast('Prototype: no audio is stored yet')},
  short(){const r=rec(U.stack[U.stack.length-1].id),a=avail(r);let n=0;[...a.miss,...a.low].forEach(i=>{if(!st.shop.find(s=>s.n.toLowerCase()===i.n.toLowerCase()&&(!s.cb||s.cb===st.cur))){st.shop.push({id:uid(),cb:st.cur,n:i.n,done:false});n++}});save();toast(n?n+' added to shopping list':'Already on your list')},
  rmore(){sheet({t:'rmore',id:U.stack[U.stack.length-1].id})},
- cookgo(){U.cs.ing=false;draw()},cookings(){U.cs.ing=true;draw()},cookback(){stopTimer();U.cs=null;back()},
+ cookgo(){U.cs.ing=false;draw()},cookings(){U.cs.ing=true;draw()},cookback(){endCook();back()},
  cprev(){stopTimer();U.cs.i--;draw()},cnext(){stopTimer();U.cs.i++;draw()},tstart:startTimer,treset(){stopTimer();draw()},
  newbook(){sheet({t:'newbook',shared:false})},newshared(){sheet({t:'newbook',shared:true})},
  makebook(e){if(CLOUD)return cloudMakeBook(e);const n=$('#nb-name').value.trim();if(!n)return toast('Name the cookbook');const sh=e.dataset.shared==='1',id=uid();st.cookbooks.push({id,name:n,shared:sh,members:[{u:st.me,role:'owner'}],contribOwnOnly:true});st.cur=id;save();U.sheet=null;draw();toast('Cookbook created')},
@@ -47,21 +47,26 @@ const A={
  savelink(){const u=$('#l-url').value.trim();if(!u)return toast('Paste a web address');U.ed.r.links.push({id:uid(),url:u,title:$('#l-title').value.trim()||u,desc:$('#l-desc').value.trim()});U.ed.dirty=true;U.sheet=null;draw();toast('Link saved as a bookmark')},
  copyexp(){const t=$('#expout');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>toast('Press and hold to copy'))}catch(e){toast('Press and hold to copy')}}
 };
+Object.assign(A,A_feat);
 if(CLOUD)Object.assign(A,A_cloud);
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-theme-set],[data-vdel],[data-sphdel],[data-a],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
+ const el=ev.target.closest('[data-theme-set],[data-vdel],[data-sphdel],[data-a],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
  if(!el)return;const d=el.dataset,t=U.stack[U.stack.length-1];
  if(d.a)return A[d.a]&&A[d.a](el);
- if(d.tab){U.stack=[];stopTimer();U.tab=d.tab;return draw()}
+ if(d.tab){U.stack=[];endCook();U.tab=d.tab;return draw()}
  if(d.open)return go(d.open);if(d.openr){U.stack.pop();return go(d.openr)}
  if(d.f&&el.classList.contains('chip')){const k=d.f;if(k==='cb')U.f.cb=U.f.cb==='all'?'cur':'all';else U.f[k]=!U.f[k];return draw()}
  if(d.cat!==undefined){U.f.cat=d.cat;return draw()}if(d.cui!==undefined){U.f.cui=d.cui;return draw()}
  if(d.fav){const r=rec(d.fav);r.fav=!r.fav;save();return draw()}
  if(d.mode){U.mode=d.mode;U.rs=$('#sc-r .body').scrollTop;return draw()}
  if(d.sv){const r=rec(t.id);U.serv=Math.max(1,(U.serv||r.serv)+(+d.sv));U.rs=$('#sc-r .body').scrollTop;return draw()}
- if(d.cook){const r=rec(d.cook);if(!r.steps.length)return toast('Add steps to cook this recipe');U.cs={id:r.id,i:0,ck:{},ing:true,t:null,run:false};return open({t:'cook',id:r.id})}
+ if(d.cook){const r=rec(d.cook);if(!r.steps.length)return toast('Add steps to cook this recipe');U.cs={id:r.id,i:0,ck:{},ing:true,t:null,run:false,hf:false};holdAwake();beepInit();return open({t:'cook',id:r.id})}
  if(d.ck){U.cs.ck[d.ck]=!U.cs.ck[d.ck];return draw()}
- if(d.markcooked){const r=rec(d.markcooked);r.lastCooked=today();st.history.push({id:uid(),rid:r.id,date:today(),user:st.me});save();stopTimer();U.cs=null;U.stack.pop();draw();return toast('Marked as cooked today')}
+ if(d.markcooked)return sheet({t:'cooked',rid:d.markcooked});
+ if(d.mnu)return open({t:'mnu',id:d.mnu});
+ if(d.mrm){const[m,r]=d.mrm.split('|'),x=menuOf(m);x.items=x.items.filter(i=>i!==r);save();return draw()}
+ if(d.mpick){const x=menuOf(U.sheet.id);x.items.push(d.mpick);save();U.sheet=null;draw();return toast('Added to the menu')}
+ if(d.termdel){st.terms=st.terms.filter(t=>t.id!==d.termdel);save();return draw()}
  if(d.edit){const r=JSON.parse(JSON.stringify(rec(d.edit)));U.ed={r,isNew:false,open:{d:true,i:true,s:true},note:''};return open({t:'ed'})}
  if(d.cap){if(d.cap==='manual'||d.cap==='photo'||d.cap==='voice'||d.cap==='link')return newEd(d.cap)}
  if(d.sec){U.ed.open[d.sec]=!U.ed.open[d.sec];return draw()}
@@ -122,6 +127,7 @@ document.addEventListener('change',ev=>{const e=ev.target,d=e.dataset;
  if(U.ed&&(d.f||d.i)&&e.tagName==='SELECT')return document.dispatchEvent(new Event('input')),(()=>{if(d.f){U.ed.r[d.f.replace(/^f-/,'')]=e.value}else{const[i,k]=d.i.split('|');U.ed.r.ings[+i][k]=e.value}U.ed.dirty=true})();
  if(d.cover!==undefined&&e.files[0])return compress(e.files[0],u=>{U.ed.r.photo=u;U.ed.dirty=true;draw();toast('Cover photo added')});
  if(d.sph!==undefined&&e.files[0])return compress(e.files[0],u=>{const x=U.ed.r.steps[+d.sph];x.photo=u;delete x.photos;U.ed.dirty=true;draw();toast('Step photo added')})});
+document.addEventListener('change',ev=>{const e=ev.target;if(e.dataset&&e.dataset.mguests){const m=menuOf(e.dataset.mguests);if(m){m.guests=Math.max(1,Math.min(1000,parseInt(e.value)||m.guests));save();draw()}}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(U.sheet)return A.closesheet();if(U.stack.length&&U.stack[U.stack.length-1].t!=='ed'&&U.stack[U.stack.length-1].t!=='cook')A.back()}});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(reg=>{const watch=w=>w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){U.update=reg;if(U.boot==='ready'&&!U.ed)draw()}});if(reg.waiting&&navigator.serviceWorker.controller)U.update=reg;reg.addEventListener('updatefound',()=>watch(reg.installing))}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
 if(CLOUD)bootCloud();else draw();

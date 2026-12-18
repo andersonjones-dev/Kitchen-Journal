@@ -26,13 +26,15 @@ const verifyCode=async(email,token)=>setSess(await api('/auth/v1/verify',{method
 // ---- rows <-> app state
 const rRow=r=>{const body={};BODYK.forEach(k=>body[k]=r[k]===undefined?null:r[k]);body.steps=(r.steps||[]).map(x=>{const o=Object.assign({},x);delete o.photo;return o});body.voices=(r.voices||[]).map(x=>{const o=Object.assign({},x);delete o.url;return o});return{name:r.name,group_id:r.group||null,is_private:!!r.priv,is_draft:!!r.draft,by_name:uname(r.by),entered_name:uname(r.entered),body}};
 function snap(){
- const s={kj_cookbooks:{},kj_members:{},kj_recipes:{},kj_recipe_cookbooks:{},kj_favourites:{},kj_cooked:{},kj_plan:{},kj_stock:{},kj_shop:{}};
+ const s={kj_cookbooks:{},kj_members:{},kj_recipes:{},kj_recipe_cookbooks:{},kj_favourites:{},kj_cooked:{},kj_plan:{},kj_stock:{},kj_shop:{},kj_menus:{},kj_menu_items:{},kj_terms:{}};
  st.cookbooks.forEach(c=>{s.kj_cookbooks[c.id]={name:c.name,contrib_own_only:!!c.contribOwnOnly};c.members.forEach(m=>{s.kj_members[c.id+'|'+m.u]={role:m.role}})});
  st.recipes.forEach(r=>{s.kj_recipes[r.id]=rRow(r);r.cbs.forEach(c=>{s.kj_recipe_cookbooks[r.id+'|'+c]={recipe_id:r.id,cookbook_id:c}});if(r.fav)s.kj_favourites[r.id]={recipe_id:r.id}});
- st.history.forEach(h=>{if(h.id)s.kj_cooked[h.id]={id:h.id,recipe_id:h.rid,cooked_on:h.date}});
+ st.history.forEach(h=>{if(h.id)s.kj_cooked[h.id]={id:h.id,recipe_id:h.rid,cooked_on:h.date,note:h.note||''}});
  st.plan.forEach(p=>{if(p.cb)s.kj_plan[p.id]={id:p.id,cookbook_id:p.cb,plan_date:p.date,meal:p.meal,recipe_id:p.rid}});
  st.stock.forEach(x=>{if(x.cb)s.kj_stock[x.id]={id:x.id,cookbook_id:x.cb,name:x.n,qty:String(x.q),unit:x.u,status:x.st,note:x.note||''}});
  st.shop.forEach(x=>{if(x.cb)s.kj_shop[x.id]={id:x.id,cookbook_id:x.cb,name:x.n,done:!!x.done}});
+ (st.menus||[]).forEach(m=>{if(!m.cb)return;s.kj_menus[m.id]={id:m.id,cookbook_id:m.cb,name:m.name,event_date:m.date||null,guests:m.guests};m.items.forEach((r,i)=>{s.kj_menu_items[m.id+'|'+r]={menu_id:m.id,recipe_id:r,position:i}})});
+ (st.terms||[]).forEach(t=>{if(t.cb)s.kj_terms[t.id]={id:t.id,cookbook_id:t.cb,kind:t.kind,name:t.n,value:String(t.v)}});
  return s}
 function hasPending(){if(!base)return false;const c=snap();return Object.keys(c).some(t=>{const a=c[t],b=base[t]||{},ka=Object.keys(a),kb=Object.keys(b);return ka.length!==kb.length||ka.some(k=>!b[k]||J(b[k])!==J(a[k]))})}
 const sig=()=>J([snap(),st.users]);
@@ -43,7 +45,7 @@ async function signPhotos(rs){
   rs.forEach(r=>{if(r.photoPath)r.photo=m[r.photoPath]||'';(r.steps||[]).forEach(x=>{if(x.photoPath)x.photo=m[x.photoPath]||''});(r.voices||[]).forEach(v=>{if(v.path)v.url=m[v.path]||''})})}catch(e){}}
 async function pull(){
  const me=sess.user.id,g=q=>api('/rest/v1/'+q);
- const [mem,cbs,recs,rc,fav,ck,plan,stock,shop]=await Promise.all([g('kj_members?select=*'),g('kj_cookbooks?select=*&order=created_at'),g('kj_recipes?select=*&order=created_at.desc'),g('kj_recipe_cookbooks?select=recipe_id,cookbook_id'),g('kj_favourites?select=recipe_id'),g('kj_cooked?select=id,recipe_id,cooked_on,user_id'),g('kj_plan?select=*'),g('kj_stock?select=*&order=name'),g('kj_shop?select=*&order=created_at')]);
+ const [mem,cbs,recs,rc,fav,ck,plan,stock,shop,mnu,mit,trm]=await Promise.all([g('kj_members?select=*'),g('kj_cookbooks?select=*&order=created_at'),g('kj_recipes?select=*&order=created_at.desc'),g('kj_recipe_cookbooks?select=recipe_id,cookbook_id'),g('kj_favourites?select=recipe_id'),g('kj_cooked?select=id,recipe_id,cooked_on,user_id,note'),g('kj_plan?select=*'),g('kj_stock?select=*&order=name'),g('kj_shop?select=*&order=created_at'),g('kj_menus?select=*&order=created_at'),g('kj_menu_items?select=*&order=position'),g('kj_terms?select=*&order=created_at')]);
  const users={};mem.forEach(m=>{users[m.user_id]={id:m.user_id,name:m.display_name}});
  const favs=new Set(fav.map(f=>f.recipe_id)),last={},links={};
  ck.forEach(c=>{if(!last[c.recipe_id]||c.cooked_on>last[c.recipe_id])last[c.recipe_id]=c.cooked_on});
@@ -57,7 +59,9 @@ async function pull(){
   plan:plan.map(p=>({id:p.id,cb:p.cookbook_id,date:p.plan_date,meal:p.meal,rid:p.recipe_id})),
   stock:stock.map(x=>({id:x.id,cb:x.cookbook_id,n:x.name,q:x.qty,u:x.unit,st:x.status,note:x.note})),
   shop:shop.map(x=>({id:x.id,cb:x.cookbook_id,n:x.name,done:x.done})),
-  history:ck.map(c=>({id:c.id,rid:c.recipe_id,date:c.cooked_on,user:c.user_id})),
+  history:ck.map(c=>({id:c.id,rid:c.recipe_id,date:c.cooked_on,user:c.user_id,note:c.note||''})),
+  menus:mnu.map(m=>({id:m.id,cb:m.cookbook_id,name:m.name,date:m.event_date||'',guests:m.guests,items:mit.filter(i=>i.menu_id===m.id).map(i=>i.recipe_id)})),
+  terms:trm.map(t=>({id:t.id,cb:t.cookbook_id,kind:t.kind,n:t.name,v:t.value})),
   myName:(users[me]||{}).name||''};
  n.users=Object.values(users);
  if(!n.cookbooks.find(c=>c.id===n.cur))n.cur=(n.cookbooks[0]||{}).id||null;
@@ -104,10 +108,13 @@ async function pushDiff(){
  for(const k of newK('kj_recipe_cookbooks'))await ins('kj_recipe_cookbooks',k,Object.assign({added_by:me},cur.kj_recipe_cookbooks[k]));
  for(const k of newK('kj_favourites'))await ins('kj_favourites',k,{user_id:me,recipe_id:k});
  for(const k of newK('kj_cooked'))await ins('kj_cooked',k,Object.assign({user_id:me},cur.kj_cooked[k]));
- for(const t of ['kj_plan','kj_stock','kj_shop']){
-  for(const k of newK(t))await ins(t,k,Object.assign({},cur[t][k],t==='kj_plan'?{created_by:me}:{}));
+ for(const t of ['kj_plan','kj_stock','kj_shop','kj_menus','kj_terms']){
+  for(const k of newK(t))await ins(t,k,Object.assign({},cur[t][k],t==='kj_plan'||t==='kj_menus'||t==='kj_terms'?{created_by:me}:{}));
   for(const k of chgK(t))await upd(t,k,'id=eq.'+k,cur[t][k])}
- for(const t of ['kj_plan','kj_shop','kj_stock']){for(const k of goneK(t)){await del(t,k,'id=eq.'+k);deleted=true}}
+ for(const k of newK('kj_menu_items'))await ins('kj_menu_items',k,cur.kj_menu_items[k]);
+ for(const k of chgK('kj_menu_items')){const[m,r]=k.split('|');await upd('kj_menu_items',k,'menu_id=eq.'+m+'&recipe_id=eq.'+r,cur.kj_menu_items[k])}
+ for(const k of goneK('kj_menu_items')){const[m,r]=k.split('|');await del('kj_menu_items',k,'menu_id=eq.'+m+'&recipe_id=eq.'+r);deleted=true}
+ for(const t of ['kj_plan','kj_shop','kj_stock','kj_menus','kj_terms']){for(const k of goneK(t)){await del(t,k,'id=eq.'+k);deleted=true}}
  for(const k of goneK('kj_favourites')){await del('kj_favourites',k,'user_id=eq.'+me+'&recipe_id=eq.'+k);deleted=true}
  for(const k of goneK('kj_recipe_cookbooks')){const[r,c]=k.split('|');await del('kj_recipe_cookbooks',k,'recipe_id=eq.'+r+'&cookbook_id=eq.'+c);deleted=true}
  for(const k of goneK('kj_recipes')){await del('kj_recipes',k,'id=eq.'+k);deleted=true}
@@ -152,7 +159,7 @@ async function enter(){
  U.boot='loading';draw();
  const me=sess.user.id;let cache=null;
  try{cache=JSON.parse(localStorage.getItem('kj-cache-'+me)||'null');base=JSON.parse(localStorage.getItem('kj-base-'+me)||'null')}catch(e){}
- if(cache&&base){st=cache;st.me=me}else{base=null;st=emptySt();st.me=me}
+ if(cache&&base){st=cache;st.me=me;st.menus=st.menus||[];st.terms=st.terms||[]}else{base=null;st=emptySt();st.me=me}
  try{if(base)await syncUp();await pull()}
  catch(e){
   if(e.status===401)return signOutLocal();
@@ -203,7 +210,7 @@ function viewAuth(){
  if(a.step==='email')b=`<p class="mute">Sign in with your email. We send a 6-digit code, so there is no password to remember.</p><div class="fld"><label for="au-email">Email</label><input class="inp" id="au-email" type="email" inputmode="email" autocomplete="email" value="${esc(a.email||'')}"></div><button class="btn full" style="margin-top:12px" data-a="sendcode" ${a.busy?'disabled':''}>${a.busy?'Sending…':'Send code'}</button>`;
  else if(a.step==='code')b=`<p class="mute">We sent a 6-digit code to <b>${esc(a.email)}</b>. It can take a minute to arrive. Check spam too.</p><div class="fld"><label for="au-code">Code</label><input class="inp" id="au-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="font-size:22px;letter-spacing:.2em;text-align:center"></div><button class="btn full" style="margin-top:12px" data-a="verify" ${a.busy?'disabled':''}>${a.busy?'Checking…':'Sign in'}</button><button class="btn ghost full" style="margin-top:8px" data-a="backemail">Use a different email</button>`;
  else b=`<p class="mute">What should your family call you? This name shows next to the recipes you add.</p><div class="fld"><label for="au-name">Your name</label><input class="inp" id="au-name" autocomplete="given-name" value="${esc(localStorage.getItem('kj-name')||'')}"></div><button class="btn full" style="margin-top:12px" data-a="savename">Continue</button>`;
- return `<div class="main" style="padding-top:8vh"><h1 class="h1">My Kitchen Journal</h1><p class="mute" style="margin:4px 0 20px">Recipes worth remembering.</p>${join&&a.step!=='name'?'<div class="note" style="margin-bottom:12px">You have been invited to a shared cookbook. Sign in to join it.</div>':''}<div class="card">${b}${err}</div><p class="tiny mute" style="margin-top:16px">© 2026 Anderson Jones</p></div>`}
+ return `<div class="main" style="padding-top:8vh"><h1 class="h1">Pinch of Home</h1><p class="mute" style="margin:4px 0 20px">Recipes worth remembering.</p>${join&&a.step!=='name'?'<div class="note" style="margin-bottom:12px">You have been invited to a shared cookbook. Sign in to join it.</div>':''}<div class="card">${b}${err}</div><p class="tiny mute" style="margin-top:16px">© 2026 Anderson Jones</p></div>`}
 function viewAccount(){
  const ok=U.sync==='ok';
  return `<div class="screen"><div class="bar"><button class="ib" data-a="back" aria-label="Back">${ic('back')}</button><h2>Settings</h2></div><div class="body">

@@ -1,4 +1,4 @@
-# My Kitchen Journal
+# Pinch of Home
 
 Recipes worth remembering. A personal and shared family cookbook that works on iPhone and Android, installs to the Home Screen and opens offline.
 
@@ -53,6 +53,14 @@ Checked so far: sign-in, saving, favourites, reload from the cloud, offline edit
 - Dark theme: Menu, Settings, Appearance (Automatic, Light or Dark).
 - Printable cookbook or single recipe as PDF: Menu, Export and backup.
 - Plan tab: "Make shopping list from this plan" adds the ingredients you do not have in stock.
+
+## Family touches (new)
+
+- Hands-free cooking: the screen stays awake while you cook. Tap the speaker to hear a step read aloud. Where the phone supports it, the play button turns on voice commands (say "next", "back", "repeat" or "timer"; English only). The timer beeps and vibrates.
+- Occasion menus: Plan tab, Menus. Group dishes, set the number of guests, and get one combined shopping list scaled to the guests.
+- Household measures: Menu, Kitchen stock. Teach "Mum's katori = 150 ml" and use it as a unit; the recipe shows the millilitres.
+- Ingredient nicknames: searching "jeera" finds "cumin". The built-in names are a starter list; add your family's words in Kitchen stock.
+- Cooked-it notes: after cooking, save a one-line note. It shows on the recipe and before you cook it again.
 
 ## Known limits
 

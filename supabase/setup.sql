@@ -1,4 +1,4 @@
--- My Kitchen Journal: database setup. Safe to run again. Already applied to the "Let's Go" Supabase project.
+-- Pinch of Home: database setup. Safe to run again. Already applied to the "Let's Go" Supabase project.
 -- All tables start with kj_ so they never mix with other apps in the same project.
 
 create table if not exists public.kj_cookbooks(id uuid primary key default gen_random_uuid(),name text not null,shared boolean not null default false,contrib_own_only boolean not null default true,created_by uuid references auth.users(id) on delete set null,created_at timestamptz not null default now(),updated_at timestamptz not null default now());
@@ -75,3 +75,10 @@ insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) v
 drop policy if exists kj_media_sel on storage.objects; create policy kj_media_sel on storage.objects for select to authenticated using (bucket_id='kj-media' and public.kj_role(public.kj_path_cb(name)) is not null);
 drop policy if exists kj_media_ins on storage.objects; create policy kj_media_ins on storage.objects for insert to authenticated with check (bucket_id='kj-media' and public.kj_role(public.kj_path_cb(name)) in ('owner','editor','contributor'));
 drop policy if exists kj_media_del on storage.objects; create policy kj_media_del on storage.objects for delete to authenticated using (bucket_id='kj-media' and public.kj_role(public.kj_path_cb(name)) in ('owner','editor'));
+
+-- Menus, household measures, nicknames, cooked-it notes (already applied as migration kj_menus_terms_notes)
+alter table public.kj_cooked add column if not exists note text;
+create table if not exists public.kj_menus(id uuid primary key,cookbook_id uuid not null references public.kj_cookbooks(id) on delete cascade,name text not null,event_date date,guests int not null default 12 check(guests between 1 and 1000),created_by uuid default auth.uid(),created_at timestamptz default now());
+create table if not exists public.kj_menu_items(menu_id uuid not null references public.kj_menus(id) on delete cascade,recipe_id uuid not null references public.kj_recipes(id) on delete cascade,position int default 0,primary key(menu_id,recipe_id));
+create table if not exists public.kj_terms(id uuid primary key,cookbook_id uuid not null references public.kj_cookbooks(id) on delete cascade,kind text not null check(kind in ('measure','nick')),name text not null,value text not null,created_by uuid default auth.uid(),created_at timestamptz default now());
+-- Row-level security, policies and grants for these three tables: see migration kj_menus_terms_notes in the Supabase project (members read; owner/editor/contributor write).

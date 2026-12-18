@@ -6,9 +6,9 @@ const getTheme=()=>{try{return localStorage.getItem('kj-theme')||'system'}catch(
 const setTheme=t=>{try{if(t==='system')localStorage.removeItem('kj-theme');else localStorage.setItem('kj-theme',t)}catch(e){}applyTheme(t)};
 applyTheme(getTheme());
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(getTheme()==='system')applyTheme('system')})}catch(e){}
-const emptySt=()=>({v:1,me:null,cur:null,users:[],cookbooks:[],cats:CATS.slice(),recipes:[],plan:[],stock:[],shop:[],history:[],views:{},install:true,myName:''});
+const emptySt=()=>({v:1,me:null,cur:null,users:[],cookbooks:[],cats:CATS.slice(),recipes:[],plan:[],stock:[],shop:[],history:[],menus:[],terms:[],views:{},install:true,myName:''});
 let st;
-if(CLOUD)st=emptySt();else{try{st=JSON.parse(localStorage.getItem('mkj')||'null')}catch(e){}if(!st||st.v!==1)st=seed()}
+if(CLOUD)st=emptySt();else{try{st=JSON.parse(localStorage.getItem('mkj')||'null')}catch(e){}if(!st||st.v!==1)st=seed()}st.menus=st.menus||[];st.terms=st.terms||[];
 const STANDALONE=(()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches}catch(e){return false}})();
 const persist=()=>{try{if(CLOUD){if(st.me){localStorage.setItem('kj-cache-'+st.me,JSON.stringify(st));if(typeof base!=='undefined'&&base)localStorage.setItem('kj-base-'+st.me,JSON.stringify(base))}}else localStorage.setItem('mkj',JSON.stringify(st))}catch(e){}};
 const save=()=>{persist();if(CLOUD&&typeof queueSync==='function')queueSync()};
@@ -31,7 +31,7 @@ const open=(s)=>{U.stack.push(s);draw()};
 const back=()=>{U.stack.pop();draw()};
 const sheet=(s)=>{U.sheet=s;draw()};
 const closeSheet=()=>{U.sheet=null;draw()};
-function setStock(name){return SK().find(s=>s.n.toLowerCase()===name.toLowerCase())||SK().find(s=>{const a=s.n.toLowerCase(),b=name.toLowerCase();return a.includes(b)||b.includes(a)})}
+function setStock(name){return SK().find(s=>s.n.toLowerCase()===name.toLowerCase())||SK().find(s=>ingMatch(s.n,name))}
 function avail(r){const out={have:[],low:[],miss:[]};r.ings.forEach(i=>{const s=setStock(i.n);if(!s||s.st==='Out of stock')out.miss.push(i);else if(s.st==='Low')out.low.push(i);else out.have.push(i)});return out}
 const pctHave=r=>{const a=avail(r);return r.ings.length?Math.round((a.have.length+a.low.length*.5)/r.ings.length*100):0};
 function suggestions(){const v=visible().filter(r=>!r.draft);
@@ -50,7 +50,7 @@ function viewHome(){
  const cooked=v.filter(r=>r.lastCooked).sort((a,b)=>b.lastCooked.localeCompare(a.lastCooked)).slice(0,6);
  const up=st.plan.filter(p=>p.date>=today()&&rec(p.rid)&&(!p.cb||p.cb===st.cur)).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,3);
  const stale=sg.fam.slice(0,6);
- return `<div class="hd"><div><div class="mute small">${greet}, ${esc(uname(st.me))}</div><h1 class="h1">My Kitchen Journal</h1></div><button class="ib" data-a="menu" aria-label="Menu">${ic('menu')}</button></div>
+ return `<div class="hd"><div><div class="mute small">${greet}, ${esc(uname(st.me))}</div><h1 class="h1">Pinch of Home</h1></div><button class="ib" data-a="menu" aria-label="Menu">${ic('menu')}</button></div>
  <button class="card row sp" style="width:100%;padding:12px 16px" data-a="cbsheet"><span class="row"><span class="ib plain" style="background:var(--tint);color:var(--moss)">${ic('book')}</span><span><span class="lbl">Active cookbook</span><br><b>${esc(cb().name)}</b></span></span>${ic('swap')}</button>
  <div class="srch" style="margin-top:12px">${ic('search')}<input id="hq" placeholder="Find a recipe or ingredient" aria-label="Find a recipe or ingredient" value=""></div>
  <button class="btn full" style="margin-top:12px" data-a="add">${ic('plus')} Add a recipe</button>
@@ -69,7 +69,7 @@ function viewRecipes(){
  if(f.fav)list=list.filter(r=>r.fav);
  if(f.recent)list=list.filter(r=>r.lastCooked&&daysAgo(r.lastCooked)<=14);
  let hits={};
- if(q)list=list.filter(r=>{const n=r.name.toLowerCase().includes(q),i=r.ings.find(x=>x.n.toLowerCase().includes(q)),t=(r.tags||[]).some(x=>x.toLowerCase().includes(q));if(!n&&i)hits[r.id]=i.n;return n||i||t});
+ const qs=expandQ(q);if(q)list=list.filter(r=>{const n=qs.some(w=>r.name.toLowerCase().includes(w)),i=r.ings.find(x=>qs.some(w=>x.n.toLowerCase().includes(w))),t=(r.tags||[]).some(x=>x.toLowerCase().includes(q));if(!n&&i)hits[r.id]=i.n;return n||i||t});
  const cuis=[...new Set(st.recipes.map(r=>r.cuisine).filter(Boolean))];
  return `<div class="hd"><h1 class="h1">Recipes</h1><button class="ib" data-a="menu" aria-label="Menu">${ic('menu')}</button></div>
  <div class="srch">${ic('search')}<input id="rq" placeholder="Search by name or ingredient" aria-label="Search recipes" value="${esc(U.q)}"></div>
