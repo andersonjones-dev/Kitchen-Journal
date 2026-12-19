@@ -194,7 +194,7 @@ async function cloudInvite(e){
 const A_cloud={
  startdemo(){CLOUD=false;DEMO=true;st=demoData();U.boot='ready';U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';U.sync='ok';draw()},
  exitdemo(){CLOUD=true;DEMO=false;U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';try{history.replaceState(null,'',location.pathname)}catch(e){}
-  if(sess){enter()}else{st=emptySt();U.boot='auth';U.auth={step:'email'};draw()}},
+  gateThen(()=>{if(sess){enter()}else{st=emptySt();U.boot='auth';U.auth={step:'email'};draw()}})},
  async sendcode(){const a=U.auth,em=($('#au-email').value||'').trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em)){a.err='Enter a valid email address';return draw()}
   a.email=em;a.err='';a.busy=true;draw();
   try{await sendCode(em);a.step='code';a.busy=false;a.err=''}catch(e){a.busy=false;a.err=e.offline?'You are offline':e.message}draw()},
@@ -227,5 +227,6 @@ function viewAccount(){
  <div class="card" style="margin-top:12px"><div class="lbl">Signed in as</div><p style="margin:4px 0 0;font-weight:600;word-break:break-all">${esc(sess.user.email||'')}</p></div>
  <div class="card" style="margin-top:12px"><div class="fld"><label for="ac-name">Your name in family cookbooks</label><input class="inp" id="ac-name" value="${esc(st.myName||'')}"></div><button class="btn sec2" style="margin-top:10px" data-a="rename">Save name</button></div>
  <div class="card row sp" style="margin-top:12px"><span><b>Sync</b><br><span class="small mute">${ok?'Everything is saved to the cloud':U.sync==='offline'?'Offline. Changes sync when you reconnect.':'Some changes are not saved yet'}</span></span><span class="dot ${ok?'':'low'}"></span></div>
+ ${licenceCard()}
  <div class="card" style="margin-top:12px"><div class="row sp"><span><b>Demo</b><br><span class="small mute">Sample recipes to show others. Your own recipes stay untouched.</span></span><button class="btn sm sec2" data-a="startdemo">Try the demo</button></div></div>
  <button class="btn ghost full" style="margin-top:16px" data-a="signout">Sign out</button></div></div>`}

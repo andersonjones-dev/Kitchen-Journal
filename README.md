@@ -67,6 +67,13 @@ Checked so far: sign-in, saving, favourites, reload from the cloud, offline edit
 - On the sign-in screen, tap "Try the demo". It opens sample recipes, a sample menu and measures. Nothing is saved to an account and nothing is sent to the cloud. "Exit" returns to sign-in.
 - Share `https://andersonjones-dev.github.io/Kitchen-Journal/?demo=1` to open the demo directly.
 
+## Licence (AppKey, ₹99 one-time)
+
+- The app is listed in AppKey as `pinch-of-home`: one lifetime plan, ₹99, up to 5 devices. The licence screen, key entry and Razorpay payment use AppKey's existing licensing and checkout services.
+- It is **switched off** for now. To switch it on at go-live, open `config.js` on GitHub and change `licenceRequired:false` to `licenceRequired:true`, then in AppKey set the product Pinch of Home to Active (a draft product cannot take payments).
+- When on: each phone shows a lock screen once (Enter licence key, Buy for ₹99, or Try the demo). After that the licence is remembered and the app works offline for up to 7 days between online checks. Settings shows the licence status.
+- Give yourself or anyone free access by issuing a complimentary licence in AppKey.
+
 ## Known limits
 
 - Transcription depends on the phone and browser. It is not available everywhere.

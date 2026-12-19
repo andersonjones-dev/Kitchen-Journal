@@ -131,4 +131,4 @@ document.addEventListener('change',ev=>{const e=ev.target,d=e.dataset;
 document.addEventListener('change',ev=>{const e=ev.target;if(e.dataset&&e.dataset.mguests){const m=menuOf(e.dataset.mguests);if(m){m.guests=Math.max(1,Math.min(1000,parseInt(e.value)||m.guests));save();draw()}}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(U.sheet)return A.closesheet();if(U.stack.length&&U.stack[U.stack.length-1].t!=='ed'&&U.stack[U.stack.length-1].t!=='cook')A.back()}});
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').then(reg=>{const watch=w=>w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller){U.update=reg;if(U.boot==='ready'&&!U.ed)draw()}});if(reg.waiting&&navigator.serviceWorker.controller)U.update=reg;reg.addEventListener('updatefound',()=>watch(reg.installing))}).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;location.reload()})}
-if(CLOUD)bootCloud();else draw();
+if(CLOUD)gateThen(bootCloud);else draw();
