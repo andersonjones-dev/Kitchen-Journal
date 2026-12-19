@@ -1,0 +1,173 @@
+/* ==========================================================================
+   MeasureSlider — vertical measurement slider
+   Theming: override any --ms-* custom property on .ms or on a parent.
+   Geometry that depends on content (label column, handle position) is set by
+   the script as --ms-line-x / --ms-handle-cx / --ms-number-left.
+   ========================================================================== */
+
+.ms {
+  /* sizing */
+  --ms-width: 240px;
+  --ms-height: 300px;
+
+  /* type */
+  --ms-font: -apple-system, "SF Pro Display", "Helvetica Neue", "Segoe UI Light",
+             "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ms-label-size: 14px;
+  --ms-value-size: 62px;
+  --ms-value-weight: 200;
+  --ms-label-weight: 300;
+
+  /* ruler colours (read by the canvas renderer) */
+  --ms-tick: rgba(255, 255, 255, 0.34);
+  --ms-tick-major: rgba(255, 255, 255, 0.72);
+  --ms-label: rgb(236, 236, 232);
+  --ms-unit: rgb(238, 238, 234);
+  --ms-line-idle: #595955;
+  --ms-line-width: 1.3;
+
+  /* live value colour, written by the script while the handle moves */
+  --ms-color: #f6cb40;
+
+  /* handle */
+  --ms-handle-size: 42px;
+  --ms-handle-glyph: #8b8b8b;
+
+  position: relative;
+  box-sizing: border-box;
+  width: var(--ms-width);
+  max-width: 100%;
+  height: var(--ms-height);
+  font-family: var(--ms-font);
+  color: var(--ms-color);
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Interactive zone: ruler + handle. Everything here owns its touches, so the
+   page never scrolls or zooms while the slider is being used. */
+.ms__track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: var(--ms-track-width, 140px);
+  touch-action: none;
+  cursor: ns-resize;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.ms__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* ---- handle ----------------------------------------------------------- */
+
+.ms__handle {
+  position: absolute;
+  top: 0;
+  left: calc(var(--ms-handle-cx, 100px) - var(--ms-handle-size) / 2);
+  width: var(--ms-handle-size);
+  height: var(--ms-handle-size);
+  margin-top: calc(var(--ms-handle-size) / -2);
+  border-radius: 50%;
+  box-sizing: border-box;
+  will-change: transform;
+  pointer-events: none;
+  /* outer ring: brushed, barely-there metal */
+  background:
+    radial-gradient(circle at 34% 24%, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 55%),
+    conic-gradient(from 200deg, #292929, #303030 18%, #272727 38%, #2f2f2f 58%, #272727 78%, #2f2f2f 92%, #292929);
+  box-shadow:
+    0 6px 12px rgba(0, 0, 0, 0.42),
+    0 1px 3px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  transition: box-shadow 0.2s ease;
+}
+
+/* recessed centre */
+.ms__handle::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 120%, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 60%),
+    conic-gradient(from 30deg, #1e1e1e, #232323 20%, #1c1c1c 45%, #222 70%, #1d1d1d 90%, #1e1e1e);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.ms__handle svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--ms-handle-glyph);
+}
+
+.ms.is-active .ms__handle {
+  box-shadow:
+    0 10px 20px rgba(0, 0, 0, 0.6),
+    0 2px 5px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.55);
+}
+
+.ms:focus-visible .ms__handle {
+  outline: 2px solid color-mix(in srgb, var(--ms-color) 70%, transparent);
+  outline-offset: 3px;
+}
+
+/* ---- numeric readout --------------------------------------------------- */
+
+.ms__value {
+  position: absolute;
+  top: 0;
+  left: var(--ms-number-left, 131px);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.ms__num {
+  display: block;
+  white-space: nowrap;
+  font-size: var(--ms-value-fit, var(--ms-value-size));
+  font-weight: var(--ms-value-weight);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ms-color);
+  transform: translateY(-50%);
+  font-feature-settings: "lnum" 1;
+}
+
+/* ---- unit label when placed beneath the slider ------------------------- */
+
+.ms__unit {
+  position: absolute;
+  bottom: 0;
+  left: var(--ms-line-x, 83px);
+  transform: translateX(-50%);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--ms-unit);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms__handle { transition: none; }
+}

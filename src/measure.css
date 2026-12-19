@@ -1,0 +1,16 @@
+/* Measure sheet (slider panel stays charcoal in every look so it matches the reference) */
+.mbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font:inherit;font-size:16px;color:var(--ink);cursor:pointer}
+.mbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbtn.ph{color:var(--soft)}
+.mbtn svg{width:16px;height:16px;fill:var(--soft);flex:none}
+.mrow{display:flex;align-items:center;gap:12px;margin:2px 0 6px}
+.mrow label{font-size:13px;color:var(--mute);min-width:36px}
+.mrow .inp,.mrow b{flex:1}
+.mpanel{background:#1e1c1d;border-radius:22px;display:flex;justify-content:center;margin:8px 0 6px;overflow:hidden}
+.mpanel .ms{--ms-width:min(100%,236px);--ms-height:clamp(220px,34vh,300px);--ms-height:clamp(220px,34dvh,300px)}
+.mhint{min-height:18px;text-align:center}
+.mctl{display:flex;gap:10px;align-items:center;margin-top:4px}
+.mctl .inp{text-align:center;font-weight:700;flex:1}
+.mstep{width:56px;height:48px;flex:none;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
+.mstep:active{background:var(--tint)}
+.mlinks{margin-top:6px;min-height:22px}

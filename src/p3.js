@@ -28,7 +28,7 @@ const inCb=r=>r.cbs.includes(st.cur);
 const visible=()=>st.recipes.filter(r=>inCb(r)&&(!r.priv||r.by===st.me));
 const total=r=>(r.prep||0)+(r.cook||0);
 const mins=m=>m?(m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min'):'';
-const fq=q=>q===''||q==null?'':(Math.round(q*100)/100).toString().replace(/\.5$/,'½').replace(/^0½$/,'½');
+const fq=q=>q===''||q==null?'':(Math.round(q*100)/100).toString().replace(/\.5$/,'½').replace(/\.25$/,'¼').replace(/\.75$/,'¾').replace(/^0([½¼¾])$/,'$1');
 const saveR=(r)=>{r.updated=today();save()};
 function toast(m){U.toast=m;draw();clearTimeout(toast.t);toast.t=setTimeout(()=>{U.toast='';draw()},2200)}
 const open=(s)=>{U.stack.push(s);draw()};

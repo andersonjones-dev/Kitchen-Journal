@@ -62,6 +62,16 @@ Checked so far: sign-in, saving, favourites, reload from the cloud, offline edit
 - Ingredient nicknames: searching "jeera" finds "cumin". The built-in names are a starter list; add your family's words in Kitchen stock.
 - Cooked-it notes: after cooking, save a one-line note. It shows on the recipe and before you cook it again.
 
+## Measure slider (new)
+
+- Every amount in the app is set with the measure slider: ingredient amounts in the recipe editor, amounts in Kitchen stock, and the millilitres of a household measure. Tap the amount button (for example "800 g") to open it.
+- Pick the unit from the dropdown at the top. The ruler changes to suit the unit (grams, kilograms, millilitres, litres, teaspoons, tablespoons, cups, pieces, pinches, bunches, and your own household measures such as "Mum's katori").
+- Drag the knob, or tap anywhere on the ruler. The − and + buttons nudge by one step, and you can also type an exact amount (1/2, 1 1/2 and ¼ all work).
+- "Wider range" and "Finer range" switch between a detailed scale (up to 200 g) and a large one (up to 1000 g).
+- Changing the unit converts the amount within the same kind: g and kg, and ml, l, tsp, tbsp, cup and household measures. 800 g becomes 0.75 kg.
+- Quarters and halves show as ¼ ½ ¾ everywhere.
+- The slider is `src/measure-slider.js` (no libraries) and the sheet around it is `src/measure.js`.
+
 ## Demo for buyers
 
 - On the sign-in screen, tap "Try the demo". It opens sample recipes, a sample menu and measures. Nothing is saved to an account and nothing is sent to the cloud. "Exit" returns to sign-in.

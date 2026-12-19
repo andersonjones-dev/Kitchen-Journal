@@ -47,12 +47,13 @@ const A={
  savelink(){const u=$('#l-url').value.trim();if(!u)return toast('Paste a web address');U.ed.r.links.push({id:uid(),url:u,title:$('#l-title').value.trim()||u,desc:$('#l-desc').value.trim()});U.ed.dirty=true;U.sheet=null;draw();toast('Link saved as a bookmark')},
  copyexp(){const t=$('#expout');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>toast('Press and hold to copy'))}catch(e){toast('Press and hold to copy')}}
 };
-Object.assign(A,A_feat);
+Object.assign(A,A_feat,A_meas);
 if(CLOUD)Object.assign(A,A_cloud);
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-theme-set],[data-look-set],[data-vdel],[data-sphdel],[data-a],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
+ const el=ev.target.closest('[data-theme-set],[data-look-set],[data-vdel],[data-sphdel],[data-a],[data-meas],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
  if(!el)return;const d=el.dataset,t=U.stack[U.stack.length-1];
  if(d.a)return A[d.a]&&A[d.a](el);
+ if(d.meas)return A.measopen(el);
  if(d.tab){U.stack=[];endCook();U.tab=d.tab;return draw()}
  if(d.open)return go(d.open);if(d.openr){U.stack.pop();return go(d.openr)}
  if(d.f&&el.classList.contains('chip')){const k=d.f;if(k==='cb')U.f.cb=U.f.cb==='all'?'cur':'all';else U.f[k]=!U.f[k];return draw()}
@@ -101,7 +102,7 @@ document.addEventListener('click',ev=>{
  if(d.exp){if(d.exp==='pdf'){const c0=st.cookbooks.find(x=>x.id===(U.sheet.cb||st.cur));const ids0=U.sheet.rid?[U.sheet.rid]:st.recipes.filter(r=>r.cbs.includes(c0.id)&&(!r.priv||r.by===st.me)&&!r.draft).map(r=>r.id);return printBook(ids0,U.sheet.rid?(rec(U.sheet.rid)||{}).name:c0.name)}const c=st.cookbooks.find(x=>x.id===(U.sheet.cb||st.cur));const ids=U.sheet.rid?[U.sheet.rid]:st.recipes.filter(r=>r.cbs.includes(c.id)&&(!r.priv||r.by===st.me)).map(r=>r.id);return exportData(ids,d.exp==='backup'?'Full backup':d.exp==='json'?'Structured data':'Readable cookbook',d.exp)}
  if(d.export1)return sheet({t:'export',rid:d.export1});
  if(d.stk){U.stv=null;return sheet({t:'stk',id:d.stk})}
- if(d.stv){U.stv=d.stv;const q=$('#st-q')?.value,n=$('#st-n')?.value,nt=$('#st-note')?.value,u=$('#st-u')?.value;draw();if($('#st-q'))$('#st-q').value=q;if($('#st-n'))$('#st-n').value=n||'';if($('#st-note'))$('#st-note').value=nt;if($('#st-u'))$('#st-u').value=u;return}
+ if(d.stv){U.stv=d.stv;const q=$('#st-q')?.value,n=$('#st-n')?.value,nt=$('#st-note')?.value,u=$('#st-u')?.value;draw();if($('#st-q'))$('#st-q').value=q;if($('#st-n'))$('#st-n').value=n||'';if($('#st-note'))$('#st-note').value=nt;if($('#st-u'))$('#st-u').value=u;stkBtnSync();return}
  if(d.stksave!==undefined){const nameEl=$('#st-n');const o=d.stksave?st.stock.find(x=>x.id===d.stksave):{id:uid(),cb:st.cur,n:(nameEl?nameEl.value.trim():'')};if(!o.n)return toast('Enter an ingredient');if(!d.stksave)st.stock.push(o);o.q=$('#st-q').value.trim();o.u=$('#st-u').value;o.note=$('#st-note').value.trim();o.st=U.stv||o.st||'Available';U.stv=null;U.sheet=null;save();return draw()}
  if(d.stkdel){st.stock=st.stock.filter(x=>x.id!==d.stkdel);U.sheet=null;save();return draw()}
  if(d.shop){const x=st.shop.find(s=>s.id===d.shop);x.done=!x.done;save();return draw()}

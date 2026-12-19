@@ -115,6 +115,195 @@ body{position:relative}
 .tabbar{margin-bottom:0}
 .screen{padding-bottom:var(--pb)}
 .sheet{padding-bottom:calc(22px + var(--pb))}
+/* ==========================================================================
+   MeasureSlider — vertical measurement slider
+   Theming: override any --ms-* custom property on .ms or on a parent.
+   Geometry that depends on content (label column, handle position) is set by
+   the script as --ms-line-x / --ms-handle-cx / --ms-number-left.
+   ========================================================================== */
+
+.ms {
+  /* sizing */
+  --ms-width: 240px;
+  --ms-height: 300px;
+
+  /* type */
+  --ms-font: -apple-system, "SF Pro Display", "Helvetica Neue", "Segoe UI Light",
+             "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ms-label-size: 14px;
+  --ms-value-size: 62px;
+  --ms-value-weight: 200;
+  --ms-label-weight: 300;
+
+  /* ruler colours (read by the canvas renderer) */
+  --ms-tick: rgba(255, 255, 255, 0.34);
+  --ms-tick-major: rgba(255, 255, 255, 0.72);
+  --ms-label: rgb(236, 236, 232);
+  --ms-unit: rgb(238, 238, 234);
+  --ms-line-idle: #595955;
+  --ms-line-width: 1.3;
+
+  /* live value colour, written by the script while the handle moves */
+  --ms-color: #f6cb40;
+
+  /* handle */
+  --ms-handle-size: 42px;
+  --ms-handle-glyph: #8b8b8b;
+
+  position: relative;
+  box-sizing: border-box;
+  width: var(--ms-width);
+  max-width: 100%;
+  height: var(--ms-height);
+  font-family: var(--ms-font);
+  color: var(--ms-color);
+  outline: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Interactive zone: ruler + handle. Everything here owns its touches, so the
+   page never scrolls or zooms while the slider is being used. */
+.ms__track {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: var(--ms-track-width, 140px);
+  touch-action: none;
+  cursor: ns-resize;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.ms__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* ---- handle ----------------------------------------------------------- */
+
+.ms__handle {
+  position: absolute;
+  top: 0;
+  left: calc(var(--ms-handle-cx, 100px) - var(--ms-handle-size) / 2);
+  width: var(--ms-handle-size);
+  height: var(--ms-handle-size);
+  margin-top: calc(var(--ms-handle-size) / -2);
+  border-radius: 50%;
+  box-sizing: border-box;
+  will-change: transform;
+  pointer-events: none;
+  /* outer ring: brushed, barely-there metal */
+  background:
+    radial-gradient(circle at 34% 24%, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 55%),
+    conic-gradient(from 200deg, #292929, #303030 18%, #272727 38%, #2f2f2f 58%, #272727 78%, #2f2f2f 92%, #292929);
+  box-shadow:
+    0 6px 12px rgba(0, 0, 0, 0.42),
+    0 1px 3px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.4);
+  transition: box-shadow 0.2s ease;
+}
+
+/* recessed centre */
+.ms__handle::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 120%, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0) 60%),
+    conic-gradient(from 30deg, #1e1e1e, #232323 20%, #1c1c1c 45%, #222 70%, #1d1d1d 90%, #1e1e1e);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.5),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.04),
+    0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.ms__handle svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--ms-handle-glyph);
+}
+
+.ms.is-active .ms__handle {
+  box-shadow:
+    0 10px 20px rgba(0, 0, 0, 0.6),
+    0 2px 5px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.55);
+}
+
+.ms:focus-visible .ms__handle {
+  outline: 2px solid color-mix(in srgb, var(--ms-color) 70%, transparent);
+  outline-offset: 3px;
+}
+
+/* ---- numeric readout --------------------------------------------------- */
+
+.ms__value {
+  position: absolute;
+  top: 0;
+  left: var(--ms-number-left, 131px);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.ms__num {
+  display: block;
+  white-space: nowrap;
+  font-size: var(--ms-value-fit, var(--ms-value-size));
+  font-weight: var(--ms-value-weight);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ms-color);
+  transform: translateY(-50%);
+  font-feature-settings: "lnum" 1;
+}
+
+/* ---- unit label when placed beneath the slider ------------------------- */
+
+.ms__unit {
+  position: absolute;
+  bottom: 0;
+  left: var(--ms-line-x, 83px);
+  transform: translateX(-50%);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--ms-unit);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms__handle { transition: none; }
+}
+/* Measure sheet (slider panel stays charcoal in every look so it matches the reference) */
+.mbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;font:inherit;font-size:16px;color:var(--ink);cursor:pointer}
+.mbtn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mbtn.ph{color:var(--soft)}
+.mbtn svg{width:16px;height:16px;fill:var(--soft);flex:none}
+.mrow{display:flex;align-items:center;gap:12px;margin:2px 0 6px}
+.mrow label{font-size:13px;color:var(--mute);min-width:36px}
+.mrow .inp,.mrow b{flex:1}
+.mpanel{background:#1e1c1d;border-radius:22px;display:flex;justify-content:center;margin:8px 0 6px;overflow:hidden}
+.mpanel .ms{--ms-width:min(100%,236px);--ms-height:clamp(220px,34vh,300px);--ms-height:clamp(220px,34dvh,300px)}
+.mhint{min-height:18px;text-align:center}
+.mctl{display:flex;gap:10px;align-items:center;margin-top:4px}
+.mctl .inp{text-align:center;font-weight:700;flex:1}
+.mstep{width:56px;height:48px;flex:none;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:26px;line-height:1;cursor:pointer}
+.mstep:active{background:var(--tint)}
+.mlinks{margin-top:6px;min-height:22px}
 </style></head><body><div id="app" class="app"></div><script src="config.js"></script><script>
 /*!
  * AppKey licence helper, v1 — © 2026 Anderson Jones. All rights reserved.
@@ -503,7 +692,7 @@ const inCb=r=>r.cbs.includes(st.cur);
 const visible=()=>st.recipes.filter(r=>inCb(r)&&(!r.priv||r.by===st.me));
 const total=r=>(r.prep||0)+(r.cook||0);
 const mins=m=>m?(m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min'):'';
-const fq=q=>q===''||q==null?'':(Math.round(q*100)/100).toString().replace(/\.5$/,'½').replace(/^0½$/,'½');
+const fq=q=>q===''||q==null?'':(Math.round(q*100)/100).toString().replace(/\.5$/,'½').replace(/\.25$/,'¼').replace(/\.75$/,'¾').replace(/^0([½¼¾])$/,'$1');
 const saveR=(r)=>{r.updated=today();save()};
 function toast(m){U.toast=m;draw();clearTimeout(toast.t);toast.t=setTimeout(()=>{U.toast='';draw()},2200)}
 const open=(s)=>{U.stack.push(s);draw()};
@@ -679,7 +868,7 @@ function viewEditor(){
  <div class="fld"><label for="f-diff">Difficulty</label><select class="inp" id="f-diff" data-f="diff">${['','Easy','Medium','Hard'].map(c=>`<option ${r.diff===c?'selected':''} value="${c}">${c||'Not set'}</option>`).join('')}</select></div>
  ${f('Tags (comma separated)','f-tags',(r.tags||[]).join(', '),'Quick, Sunday')}
  <div class="row sp"><span>Private to me</span><button class="sw ${r.priv?'on':''}" data-edtog="priv" aria-label="Private"><i></i></button></div>`)}
- ${sec('i','Ingredients ('+r.ings.length+')',`${r.ings.map((g,i)=>`<div class="sub"><input class="inp" data-i="${i}|n" value="${esc(g.n)}" placeholder="Ingredient" aria-label="Ingredient name"><div class="g3"><input class="inp" data-i="${i}|q" value="${esc(g.q)}" placeholder="Qty" inputmode="decimal" aria-label="Quantity"><select class="inp" data-i="${i}|u" aria-label="Unit">${unitSel(g.u).map(u=>`<option ${g.u===u?'selected':''} value="${esc(u)}">${esc(u)||'unit'}</option>`).join('')}</select><input class="inp" data-i="${i}|g" value="${esc(g.g)}" placeholder="Group" aria-label="Group"></div><input class="inp" data-i="${i}|note" value="${esc(g.note)}" placeholder="Preparation note (optional)" aria-label="Note"><div class="row" style="justify-content:flex-end"><button class="mini" data-imv="${i}|-1" aria-label="Move up">${ic('up').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-imv="${i}|1" aria-label="Move down">${ic('down').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-idel="${i}" aria-label="Remove">${ic('trash').replace('class="i"','class="i" style="width:16px;height:16px"')}</button></div></div>`).join('')}<button class="btn sec2" data-a="iadd">${ic('plus')} Add ingredient</button>`)}
+ ${sec('i','Ingredients ('+r.ings.length+')',`${r.ings.map((g,i)=>`<div class="sub"><input class="inp" data-i="${i}|n" value="${esc(g.n)}" placeholder="Ingredient" aria-label="Ingredient name"><div class="g3">${measBtn('',g.q,g.u,'ing|'+i,'style="grid-column:span 2"')}<input class="inp" data-i="${i}|g" value="${esc(g.g)}" placeholder="Group" aria-label="Group"></div><input class="inp" data-i="${i}|note" value="${esc(g.note)}" placeholder="Preparation note (optional)" aria-label="Note"><div class="row" style="justify-content:flex-end"><button class="mini" data-imv="${i}|-1" aria-label="Move up">${ic('up').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-imv="${i}|1" aria-label="Move down">${ic('down').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-idel="${i}" aria-label="Remove">${ic('trash').replace('class="i"','class="i" style="width:16px;height:16px"')}</button></div></div>`).join('')}<button class="btn sec2" data-a="iadd">${ic('plus')} Add ingredient</button>`)}
  ${sec('s','Preparation steps ('+r.steps.length+')',`${r.steps.map((s,i)=>`<div class="sub"><div class="lbl">Step ${i+1}</div><textarea class="inp" data-s="${i}|t" aria-label="Detailed step">${esc(s.t)}</textarea><input class="inp" data-s="${i}|c" value="${esc(s.c)}" placeholder="Concise version (optional)" aria-label="Concise"><div class="g2"><input class="inp" data-s="${i}|m" value="${s.timer?s.timer/60:''}" placeholder="Timer (min)" inputmode="numeric" aria-label="Timer minutes"><label class="btn sm ghost" style="margin:0">${ic('cam')} ${(s.photo||s.photos)?'Change photo':'Photo'}<input type="file" accept="image/*" hidden data-sph="${i}"></label></div>${s.photo?`<div class="cov" style="aspect-ratio:16/9"><img src="${s.photo}" alt="Step photo"></div><button class="link small" data-sphdel="${i}">Remove photo</button>`:''}<div class="row"><button class="btn sm ghost" data-svoice="${i}">${ic('mic')} ${(vFor(r,s).length||s.voice)?'Voice notes ('+(vFor(r,s).length||1)+')':'Add voice note'}</button><span class="grow"></span><button class="mini" data-smv="${i}|-1" aria-label="Move up">${ic('up').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-smv="${i}|1" aria-label="Move down">${ic('down').replace('class="i"','class="i" style="width:16px;height:16px"')}</button><button class="mini" data-sdel="${i}" aria-label="Remove">${ic('trash').replace('class="i"','class="i" style="width:16px;height:16px"')}</button></div></div>`).join('')}<button class="btn sec2" data-a="sadd">${ic('plus')} Add step</button>`)}
  ${sec('p','Photographs',`<div class="thumbs">${r.photo?`<div class="cov"><img src="${r.photo}" alt="Cover"></div>`:''}</div><label class="btn sec2" style="margin:0">${ic('cam')} ${r.photo?'Change cover photo':'Add cover photo'}<input type="file" accept="image/*" hidden data-cover></label><p class="tiny mute" style="margin:0">Photos are compressed and kept on this device in the prototype.</p>`)}
  ${sec('v','Voice note',`${vArr(r).map(v=>`<div class="sub"><div class="row sp"><span class="small mute">${voiceLabel(r,v)} · ${fmtT(v.dur||0)}</span><button class="mini" data-vdel="${v.id}" aria-label="Delete recording">${ic('trash').replace('class="i"','class="i" style="width:16px;height:16px"')}</button></div>${v.url?`<audio controls preload="none" src="${v.url}"></audio>`:''}${v.text?`<div class="small">${esc(v.text)}</div>`:''}</div>`).join('')||`<p class="small mute" style="margin:0">${r.voice?'1 recording attached.':'No recording yet.'}</p>`}<button class="btn sec2" data-a="recvoice">${ic('mic')} ${r.voice?'Record another':'Record a voice note'}</button>`)}
@@ -707,6 +896,7 @@ function sheetLink(){return `<h3>Save a link</h3><div class="fld"><label for="l-
 function sheetHtml(s){
  const nm=(id,ph,v)=>`<div class="fld"><input class="inp" id="${id}" placeholder="${ph}" value="${esc(v||'')}" aria-label="${ph}"></div>`;
  {const f=featSheet(s);if(f)return f}
+ if(s.t==='meas')return measSheet(s);
  if(s.t==='voice')return sheetVoice();
  if(s.t==='link')return sheetLink();
  if(s.t==='cbs')return `<h3>Choose cookbook</h3>${st.cookbooks.map(c=>`<button class="li" data-usebook="${c.id}" style="border:1px solid var(--line);border-radius:14px;margin-bottom:8px">${ic(c.shared?'users':'lock')}<span class="grow"><b>${esc(c.name)}</b><br><span class="small mute">${c.shared?'Shared':'Personal'}</span></span>${c.id===st.cur?ic('chk'):''}</button>`).join('')}`;
@@ -719,7 +909,7 @@ function sheetHtml(s){
  if(s.t==='rmore'){const r=rec(s.id),e=canEdit(r);return `<h3>${esc(r.name)}</h3><button class="li" data-plantomorrow="${r.id}">${ic('cal')} Add to tomorrow's dinner</button><button class="li" data-addto="${r.id}">${ic('book')} Add to another cookbook</button><button class="li" data-newver="${r.id}">${ic('copy')} Add my own version</button><button class="li" data-export1="${r.id}">${ic('dl')} Export this recipe</button>${e?`<button class="li" data-del="${r.id}" style="color:var(--bad)">${ic('trash')} Delete recipe</button>`:''}`}
  if(s.t==='addto'){const r=rec(s.id);return `<h3>Add to cookbook</h3><p class="small mute">The recipe is shared, not copied.</p>${st.cookbooks.map(c=>`<button class="li" data-addtocb="${r.id}|${c.id}" style="border:1px solid var(--line);border-radius:14px;margin-bottom:8px"><span class="grow"><b>${esc(c.name)}</b></span>${r.cbs.includes(c.id)?ic('chk'):''}</button>`).join('')}`}
  if(s.t==='confirm')return `<h3>${esc(s.title)}</h3><p class="mute">${esc(s.msg)}</p><div class="row"><button class="btn ghost" data-a="closesheet" style="flex:1">Cancel</button><button class="btn bad" data-a="confirmok" style="flex:1">${esc(s.ok)}</button></div>`;
- if(s.t==='stk'){const x=s.id?st.stock.find(a=>a.id===s.id):{n:'',q:'',u:'',st:'Available',note:''};return `<h3>${s.id?esc(x.n):'Add item'}</h3>${s.id?'':nm('st-n','Ingredient')}<div class="seg" style="margin:8px 0">${['Available','Low','Out of stock'].map(v=>`<button class="${(U.stv||x.st)===v?'on':''}" data-stv="${v}">${v==='Out of stock'?'Out':v}</button>`).join('')}</div><div class="g2">${nm('st-q','Quantity (optional)',x.q)}<select class="inp" id="st-u" aria-label="Unit">${UNITS.map(u=>`<option ${x.u===u?'selected':''} value="${u}">${u||'unit'}</option>`).join('')}</select></div><div style="margin-top:8px">${nm('st-note','Note (optional)',x.note)}</div><div class="row" style="margin-top:12px">${s.id?`<button class="btn ghost" data-stkdel="${s.id}" style="color:var(--bad)">Remove</button>`:''}<button class="btn" style="flex:1" data-stksave="${s.id||''}">Save</button></div>`}
+ if(s.t==='stk'){const x=s.draft?Object.assign({st:'Available'},s.draft):s.id?st.stock.find(a=>a.id===s.id):{n:'',q:'',u:'',st:'Available',note:''};return `<h3>${s.id?esc(x.n):'Add item'}</h3>${s.id?'':nm('st-n','Ingredient',x.n)}<div class="seg" style="margin:8px 0">${['Available','Low','Out of stock'].map(v=>`<button class="${(U.stv||x.st)===v?'on':''}" data-stv="${v}">${v==='Out of stock'?'Out':v}</button>`).join('')}</div><div style="margin-top:8px"><input type="hidden" id="st-q" value="${esc(x.q)}"><input type="hidden" id="st-u" value="${esc(x.u)}">${measBtn('st-mb',x.q,x.u,'stk|'+(s.id||''))}</div><div style="margin-top:8px">${nm('st-note','Note (optional)',x.note)}</div><div class="row" style="margin-top:12px">${s.id?`<button class="btn ghost" data-stkdel="${s.id}" style="color:var(--bad)">Remove</button>`:''}<button class="btn" style="flex:1" data-stksave="${s.id||''}">Save</button></div>`}
  if(s.t==='export')return `<h3>Export and backup</h3><div class="note" style="margin-bottom:10px">Your recipes stay yours. Export at any time.</div><button class="li" data-exp="pdf">${ic('dl')}<span class="grow"><b>Printable cookbook (PDF)</b><br><span class="small mute">Opens print. Choose Save as PDF. On iPhone: pinch out on the preview, then Share, Save to Files</span></span></button><button class="li" data-exp="json">${ic('dl')}<span class="grow"><b>Structured data (JSON)</b><br><span class="small mute">Every recipe, note and attribution</span></span></button><button class="li" data-exp="text">${ic('dl')}<span class="grow"><b>Readable cookbook (text)</b><br><span class="small mute">PDF layout arrives in Stage 2</span></span></button><button class="li" data-exp="backup">${ic('dl')}<span class="grow"><b>Full backup</b><br><span class="small mute">All cookbooks, plan and stock</span></span></button>`;
  if(s.t==='exportout')return `<h3>${esc(s.title)}</h3><p class="small mute">Select all, then copy. Downloads are not possible inside this preview.</p><textarea class="inp" id="expout" style="min-height:180px;font-size:13px" readonly>${esc(s.text)}</textarea><button class="btn full" style="margin-top:10px" data-a="copyexp">${ic('copy')} Copy</button>`;
  if(s.t==='install')return `<h3>Add to Home Screen</h3>${[['On iPhone (Safari)','Tap Share, then Add to Home Screen, then Add.'],['On Android (Chrome)','Tap the ⋮ menu, then Install app or Add to Home screen.']].map(x=>`<div class="note" style="margin-bottom:8px"><b>${x[0]}</b><br>${x[1]}</div>`).join('')}<p class="tiny mute">Available once the app is published in Stage 3.</p>`;
@@ -733,7 +923,8 @@ function draw(){
  const tab=(k,n,l)=>`<button class="${U.tab===k&&!t?'on':''}" data-tab="${k}" aria-label="${l}">${ic(n)}<span>${l}</span></button>`;
  $('#app').innerHTML=`${DEMO?`<div class="strip"><span>Demo with sample recipes. Nothing is saved to an account.</span><button class="how" data-a="exitdemo">Exit</button></div>`:''}${CLOUD&&U.sync!=='ok'?`<div class="strip warn"><span>${U.sync==='offline'?'Offline. Changes sync when you reconnect.':U.sync==='error'?'Some changes could not be saved.':'Saving…'}</span></div>`:''}${U.update?`<div class="strip"><span>A new version is ready</span><button class="how" data-a="doupdate">Update</button></div>`:''}${st.install&&!STANDALONE?`<div class="strip"><span>Add this app to your Home Screen</span><button class="how" data-a="how">How</button><button class="x" data-a="hideinstall" aria-label="Dismiss">✕</button></div>`:''}<div class="main" id="main">${body}</div><nav class="tabbar" aria-label="Main">${tab('home','home','Home')}${tab('recipes','book','Recipes')}<button class="add" data-a="add" aria-label="Add recipe">${ic('plus')}</button>${tab('plan','cal','Plan')}${tab('books','shelf','Cookbooks')}</nav>${top}${U.sheet?`<div class="scrim" data-a="closesheet"></div><div class="sheet" role="dialog"><div class="grab"></div>${sheetHtml(U.sheet)}</div>`:''}${U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:''}`;
  if($('.main'))$('.main').scrollTop=cs;
- const sc=$('#sc-r .body');if(sc&&U.rs!=null){sc.scrollTop=U.rs}}
+ const sc=$('#sc-r .body');if(sc&&U.rs!=null){sc.scrollTop=U.rs}
+ mountMeas()}
 function go(id){const r=rec(id);if(!r)return;r.viewed=today();(st.views=st.views||{})[id]=today();persist();U.serv=null;U.mode='detailed';open({t:'r',id})}
 function ensureCb(){if(!st.cookbooks.find(c=>c.id===st.cur))st.cur=st.cookbooks[0].id}
 function confirmThen(title,msg,ok,fn){U.confirm=fn;sheet({t:'confirm',title,msg,ok})}
@@ -808,7 +999,7 @@ function featSheet(s){
  if(s.t==='cooked'){const r=rec(s.rid);return `<h3>How did it go?</h3><p class="small mute">A note for next time. It shows up before you cook ${esc(r.name)} again.</p><textarea class="inp" id="ck-note" placeholder="e.g. Less salt next time"></textarea><div class="row" style="margin-top:12px"><button class="btn ghost" data-a="savecooked" data-skip="1" style="flex:1">Skip note</button><button class="btn" data-a="savecooked" style="flex:1">Save</button></div>`}
  if(s.t==='newmenu'||s.t==='menuedit'){const m=s.t==='menuedit'?menuOf(s.id):{name:'',guests:12,date:''};return `<h3>${s.t==='menuedit'?'Edit menu':'New menu'}</h3><div class="fld"><label for="mn-name">Name</label><input class="inp" id="mn-name" value="${esc(m.name)}" placeholder="Christmas lunch"></div><div class="g2" style="margin-top:8px"><div class="fld"><label for="mn-g">Guests</label><input class="inp" id="mn-g" value="${m.guests}" inputmode="numeric"></div><div class="fld"><label for="mn-d">Date (optional)</label><input class="inp" id="mn-d" type="date" value="${m.date||''}"></div></div><div class="row" style="margin-top:12px">${s.t==='menuedit'?`<button class="btn ghost" data-a="menudel" style="color:var(--bad)">Delete</button>`:''}<button class="btn" style="flex:1" data-a="${s.t==='menuedit'?'menusave':'makemenu'}">Save</button></div>`}
  if(s.t==='mpick'){const m=menuOf(s.id),q=(U.pq||'').toLowerCase(),L=visible().filter(r=>!r.draft&&!m.items.includes(r.id)&&r.name.toLowerCase().includes(q));return `<h3>Add a dish</h3><div class="srch" style="margin-bottom:10px">${ic('search')}<input id="pq" placeholder="Search saved recipes" value="${esc(U.pq||'')}" aria-label="Search"></div>${L.map(r=>`<button class="li" data-mpick="${r.id}" style="border-bottom:1px solid var(--line)"><span class="grow"><b>${esc(r.name)}</b></span><span class="small mute">Serves ${r.serv||'?'}</span></button>`).join('')||'<div class="empty">No matches</div>'}`}
- if(s.t==='term'){const me=s.kind==='measure';return `<h3>${me?'Add a household measure':'Add an ingredient nickname'}</h3><div class="fld"><label for="tm-n">${me?'Measure name':'Word your family uses'}</label><input class="inp" id="tm-n" placeholder="${me?"Mum's katori":'jeerige'}"></div><div class="fld" style="margin-top:8px"><label for="tm-v">${me?'Millilitres':'It means (ingredient)'}</label><input class="inp" id="tm-v" ${me?'inputmode="decimal" placeholder="150"':'placeholder="cumin"'}></div><button class="btn full" style="margin-top:12px" data-a="saveterm" data-kind="${s.kind}">Save</button>`}
+ if(s.t==='term'){const me=s.kind==='measure';return `<h3>${me?'Add a household measure':'Add an ingredient nickname'}</h3><div class="fld"><label for="tm-n">${me?'Measure name':'Word your family uses'}</label><input class="inp" id="tm-n" placeholder="${me?"Mum's katori":'jeerige'}" value="${esc((s.draft||{}).n||'')}"></div><div class="fld" style="margin-top:8px"><label for="tm-v">${me?'Millilitres':'It means (ingredient)'}</label>${me?`<input type="hidden" id="tm-v" value="${esc((s.draft||{}).v||'')}">${measBtn('tm-mb',(s.draft||{}).v,'ml','term')}`:'<input class="inp" id="tm-v" placeholder="cumin">'}</div><button class="btn full" style="margin-top:12px" data-a="saveterm" data-kind="${s.kind}">Save</button>`}
  return ''}
 // hands-free cooking
 let wl=null,hfRec=null,_ac=null;
@@ -862,6 +1053,733 @@ Object.assign(A_feat={},{
 function cookTools(){return `<button class="ib" data-a="speak" aria-label="Read this step aloud">${ic('mic')}</button>`+(SR_?`<button class="ib" data-a="hftoggle" aria-label="Hands-free voice commands" aria-pressed="${!!U.cs.hf}" style="${U.cs.hf?'background:var(--moss);color:#fff':''}">${ic('play')}</button>`:'')}
 function lastNote(r){const h=cookedLog(r)[0];return h?`<div class="note" style="margin-bottom:12px"><b>Last time</b> (${fmtDate(h.date)}, ${esc(uname(h.user))}): ${esc(h.note)}</div>`:''}
 function mlNote(i,k){const m=measureFor(i.u);if(!m||i.q===''||i.q==null||!m.ml)return '';return `<br><span class="small mute">≈ ${Math.round(i.q*k*m.ml)} ml</span>`}
+
+/*!
+ * MeasureSlider — a vertical measurement slider. Vanilla JS, no dependencies.
+ *
+ *   const slider = new MeasureSlider(element, {
+ *     min: 0, max: 36, value: 18, step: 1, unit: "lbs",
+ *     onChange(value, info) { ... }
+ *   });
+ *
+ * Options (all optional)
+ *   min, max             range; min sits at the bottom, max at the top
+ *   value                initial value (default: midpoint)
+ *   step                 selectable increment (default 1)
+ *   decimals             digits shown for the value (default: derived from step)
+ *   unit                 unit text, e.g. "lbs"
+ *   unitPlacement        "base"  – in the label column at the bottom tick (reference look)
+ *                        "below" – centred beneath the ruler
+ *   tickInterval         distance between ruler ticks, in value units (default = step)
+ *   majorInterval        distance between long, bright ticks (default = 6 × tickInterval)
+ *   labelInterval        distance between numeric labels   (default = majorInterval)
+ *   labelDecimals        digits shown on labels (default: derived from labelInterval)
+ *   colors               one colour, or an array of colours / {at, color} stops (0–1 across the range)
+ *   formatValue(v)       custom text for the big number
+ *   formatLabel(v)       custom text for ruler labels
+ *   ariaLabel            accessible name
+ *   onInput(value, info) fires on every value change while interacting
+ *   onChange(value, info) fires whenever the value changes (any source)
+ *   onCommit(value, info) fires when a drag / tap / key press finishes
+ *
+ *   info = { source: "drag" | "tap" | "keyboard" | "api", formatted, percent }
+ *
+ * Methods: getValue(), setValue(v, {animate, silent}), update(options), destroy()
+ * DOM event: "ms:change" (bubbles) with detail = { value, ...info }
+ * Any option can also be given as a data attribute: data-min, data-max, data-unit …
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.MeasureSlider = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  /* ---- reference-derived geometry (CSS px) ------------------------------ */
+  var PAD_Y = 24;            // room above/below the ruler for the handle
+  var UNIT_BELOW_SPACE = 26; // extra bottom room when the unit sits underneath
+  var TICK_LEN = 9;
+  var TICK_TO_LINE = 7;
+  var LABEL_TO_TICK = 11;
+  var HANDLE_OFFSET = 17;    // handle centre → line
+  var HANDLE_GAP = 6;        // handle edge → number
+  var LINE_EXTENT = 30;      // vertical reach of the dent in the ruler line
+  var BUMP_DEPTH = 11;       // how far the ruler dents toward the left
+  var SHIFT_FLAT = 8;        // ticks/labels hold their full shift this close to the handle…
+  var SHIFT_EXTENT = 46;     // …and ease back to rest by this distance
+  var LABEL_GROW_EXTENT = 26;
+  var LABEL_BUMP_SCALE = 0.38;
+  var LABEL_FADE_DIST = 118;
+
+  /* Default colour ramp, sampled from the reference recording (lime → amber → orange). */
+  var DEFAULT_COLORS = [
+    { at: 0.0, color: "#bff03c" },
+    { at: 0.31, color: "#def840" },
+    { at: 0.4, color: "#ecf942" },
+    { at: 0.47, color: "#f7e141" },
+    { at: 0.56, color: "#f6cb40" },
+    { at: 0.64, color: "#f5b73f" },
+    { at: 0.72, color: "#f4a23d" },
+    { at: 1.0, color: "#f07832" }
+  ];
+
+  var DEFAULTS = {
+    min: 0,
+    max: 100,
+    value: null,
+    step: 1,
+    decimals: null,
+    unit: "",
+    unitPlacement: "base",
+    tickInterval: null,
+    majorInterval: null,
+    labelInterval: null,
+    labelDecimals: null,
+    colors: DEFAULT_COLORS,
+    formatValue: null,
+    formatLabel: null,
+    ariaLabel: "Measurement",
+    onInput: null,
+    onChange: null,
+    onCommit: null
+  };
+
+  /* ---- helpers ---------------------------------------------------------- */
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function decimalsOf(n) {
+    var s = String(+n);
+    if (s.indexOf("e-") > -1) return parseInt(s.split("e-")[1], 10);
+    var i = s.indexOf(".");
+    return i < 0 ? 0 : s.length - i - 1;
+  }
+  function round(v, d) { var p = Math.pow(10, d); return Math.round(v * p) / p; }
+  function isMultiple(x, base) {
+    var r = x / base;
+    return Math.abs(r - Math.round(r)) < 1e-6;
+  }
+  function parseColor(c) {
+    if (Array.isArray(c)) return c;
+    var s = String(c).trim();
+    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
+    if (m) {
+      var h = m[1].length === 3 ? m[1].replace(/./g, "$&$&") : m[1];
+      return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)];
+    }
+    m = /rgba?\(\s*([\d.]+)[ ,]+([\d.]+)[ ,]+([\d.]+)/i.exec(s);
+    if (m) return [+m[1], +m[2], +m[3]];
+    return [246, 203, 64];
+  }
+  function normalizeStops(colors) {
+    if (!Array.isArray(colors)) colors = [colors];
+    var n = colors.length;
+    var stops = colors.map(function (c, i) {
+      if (c && typeof c === "object" && !Array.isArray(c) && "color" in c) {
+        return { at: c.at, rgb: parseColor(c.color) };
+      }
+      return { at: n === 1 ? 0 : i / (n - 1), rgb: parseColor(c) };
+    });
+    stops.sort(function (a, b) { return a.at - b.at; });
+    return stops;
+  }
+  function colorAt(stops, t) {
+    if (stops.length === 1 || t <= stops[0].at) return stops[0].rgb;
+    var last = stops[stops.length - 1];
+    if (t >= last.at) return last.rgb;
+    for (var i = 1; i < stops.length; i++) {
+      if (t <= stops[i].at) {
+        var a = stops[i - 1], b = stops[i];
+        var k = (t - a.at) / (b.at - a.at || 1);
+        return [a.rgb[0] + (b.rgb[0] - a.rgb[0]) * k,
+                a.rgb[1] + (b.rgb[1] - a.rgb[1]) * k,
+                a.rgb[2] + (b.rgb[2] - a.rgb[2]) * k];
+      }
+    }
+    return last.rgb;
+  }
+  function rgba(rgb, a) {
+    return "rgba(" + Math.round(rgb[0]) + "," + Math.round(rgb[1]) + "," + Math.round(rgb[2]) + "," + a + ")";
+  }
+  function cosEase(t) { return t <= 0 ? 1 : t >= 1 ? 0 : 0.5 * (1 + Math.cos(Math.PI * t)); }
+  function bumpLine(d) { return cosEase(d / LINE_EXTENT); }                                   // the dent in the line
+  function bumpShift(d) { return cosEase((d - SHIFT_FLAT) / (SHIFT_EXTENT - SHIFT_FLAT)); }   // ticks + labels slide left
+  function bumpGrow(d) { return cosEase(d / LABEL_GROW_EXTENT); }                             // labels enlarge
+  function parseDataValue(v) {
+    if (v === "true") return true;
+    if (v === "false") return false;
+    if (v !== "" && !isNaN(v)) return +v;
+    return v;
+  }
+  var SVG_NS = "http://www.w3.org/2000/svg";
+
+  /* ======================================================================== */
+  function MeasureSlider(el, options) {
+    if (typeof el === "string") el = document.querySelector(el);
+    if (!el) throw new Error("MeasureSlider: element not found");
+    if (el._measureSlider) el._measureSlider.destroy();
+    el._measureSlider = this;
+
+    this.el = el;
+    var fromData = {};
+    for (var k in el.dataset) if (k in DEFAULTS) fromData[k] = parseDataValue(el.dataset[k]);
+    this._opts = Object.assign({}, DEFAULTS, fromData, options || {});
+
+    this._dragging = false;
+    this._raf = 0;
+    this._lastT = 0;
+    this._pos = 0;       // rendered position, 0..1 (animated)
+    this._target = 0;    // target position, 0..1
+    this._build();
+    this._applyOptions(true);
+    this._bind();
+    this._layout();
+
+    var start = this._opts.value == null ? (this._min + this._max) / 2 : this._opts.value;
+    this.value = this._snap(start);
+    this._pos = this._target = this._frac(this.value);
+    this._syncText();
+    this._syncAria();
+    this._render();
+  }
+
+  var P = MeasureSlider.prototype;
+
+  /* ---- DOM -------------------------------------------------------------- */
+  P._build = function () {
+    var el = this.el;
+    el.classList.add("ms");
+    el.setAttribute("role", "slider");
+    el.setAttribute("aria-orientation", "vertical");
+    if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "0");
+
+    el.innerHTML = "";
+    this.track = document.createElement("div");
+    this.track.className = "ms__track";
+    this.canvas = document.createElement("canvas");
+    this.canvas.className = "ms__canvas";
+    this.handle = document.createElement("div");
+    this.handle.className = "ms__handle";
+    var svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 42 42");
+    svg.setAttribute("aria-hidden", "true");
+    svg.innerHTML =
+      '<path d="M21 13.4 23.9 19.2H18.1Z"/><path d="M21 28.6 18.1 22.8H23.9Z"/>';
+    this.handle.appendChild(svg);
+    this.track.appendChild(this.canvas);
+    this.track.appendChild(this.handle);
+
+    this.valueBox = document.createElement("div");
+    this.valueBox.className = "ms__value";
+    this.num = document.createElement("span");
+    this.num.className = "ms__num";
+    this.num.setAttribute("aria-hidden", "true");
+    this.valueBox.appendChild(this.num);
+
+    this.unitEl = document.createElement("div");
+    this.unitEl.className = "ms__unit";
+    this.unitEl.setAttribute("aria-hidden", "true");
+
+    el.appendChild(this.track);
+    el.appendChild(this.valueBox);
+    el.appendChild(this.unitEl);
+    this.ctx = this.canvas.getContext("2d");
+  };
+
+  P._applyOptions = function (initial) {
+    var o = this._opts;
+    this._min = +o.min;
+    this._max = +o.max;
+    if (!(this._max > this._min)) this._max = this._min + 1;
+    this._step = +o.step > 0 ? +o.step : 1;
+    this._decimals = o.decimals != null ? +o.decimals : decimalsOf(this._step);
+    this._tick = +o.tickInterval > 0 ? +o.tickInterval : this._step;
+    this._major = +o.majorInterval > 0 ? +o.majorInterval : this._tick * 6;
+    this._labelEvery = +o.labelInterval > 0 ? +o.labelInterval : this._major;
+    this._labelDecimals = o.labelDecimals != null ? +o.labelDecimals : decimalsOf(this._labelEvery);
+    this._stops = normalizeStops(o.colors && (!Array.isArray(o.colors) || o.colors.length) ? o.colors : DEFAULT_COLORS);
+    this._unit = o.unit || "";
+    this._unitBelow = o.unitPlacement === "below" && !!this._unit;
+    this.unitEl.textContent = this._unitBelow ? this._unit : "";
+    this.unitEl.style.display = this._unitBelow ? "" : "none";
+    this.el.setAttribute("aria-label", o.ariaLabel || "Measurement");
+    this.el.setAttribute("aria-valuemin", this._min);
+    this.el.setAttribute("aria-valuemax", this._max);
+    if (!initial) this.el.classList.add("ms");
+  };
+
+  /* ---- formatting ------------------------------------------------------- */
+  P._fmtValue = function (v) {
+    return this._opts.formatValue ? String(this._opts.formatValue(v)) : v.toFixed(this._decimals);
+  };
+  P._fmtLabel = function (v) {
+    return this._opts.formatLabel ? String(this._opts.formatLabel(v)) : v.toFixed(this._labelDecimals);
+  };
+
+  /* ---- value <-> position ----------------------------------------------- */
+  P._snap = function (v) {
+    v = clamp(+v, this._min, this._max);
+    var idx = Math.round((v - this._min) / this._step);
+    var out = round(this._min + idx * this._step, Math.max(this._decimals, decimalsOf(this._step), 8));
+    if (out > this._max) out = round(this._min + Math.floor((this._max - this._min) / this._step + 1e-9) * this._step, 8);
+    return out;
+  };
+  P._frac = function (v) { return (v - this._min) / (this._max - this._min); };
+  P._yOf = function (f) { return this._top + (1 - f) * (this._bottom - this._top); };
+
+  /* ---- layout ----------------------------------------------------------- */
+  P._layout = function () {
+    var el = this.el;
+    var cs = getComputedStyle(el);
+    var W = el.clientWidth, H = el.clientHeight;
+    if (!W || !H) { this._laidOut = false; return; }
+    this._laidOut = true;
+    this._W = W; this._H = H;
+    this._dpr = Math.min(window.devicePixelRatio || 1, 4);
+
+    var family = cs.fontFamily;
+    this._family = family;
+    this._labelSize = parseFloat(cs.getPropertyValue("--ms-label-size")) || 16;
+    this._labelWeight = (cs.getPropertyValue("--ms-label-weight") || "300").trim();
+    this._lineWidth = parseFloat(cs.getPropertyValue("--ms-line-width")) || 1.6;
+    this._cTick = cs.getPropertyValue("--ms-tick").trim() || "rgba(255,255,255,.2)";
+    this._cMajor = cs.getPropertyValue("--ms-tick-major").trim() || "rgba(255,255,255,.62)";
+    this._cLabel = parseColor(cs.getPropertyValue("--ms-label").trim() || "#ecece8");
+    this._cUnit = parseColor(cs.getPropertyValue("--ms-unit").trim() || "#eeeeea");
+    this._cIdle = cs.getPropertyValue("--ms-line-idle").trim() || "#595955";
+
+    this._top = PAD_Y;
+    this._bottom = H - PAD_Y - (this._unitBelow ? UNIT_BELOW_SPACE : 0);
+    if (this._bottom - this._top < 40) this._bottom = this._top + 40;
+
+    // label column width from the widest label (at its largest, near-handle size)
+    var mctx = this.ctx;
+    mctx.font = this._labelWeight + " " + this._labelSize * (1 + LABEL_BUMP_SCALE) + "px " + family;
+    var lw = Math.max(
+      mctx.measureText(this._fmtLabel(this._min)).width,
+      mctx.measureText(this._fmtLabel(this._max)).width,
+      this._unitBelow ? 0 : mctx.measureText(this._unit).width
+    );
+    var labelCol = Math.max(50, Math.ceil(lw) + 18);
+    this._labelRight = labelCol;
+    this._lineX = labelCol + LABEL_TO_TICK + TICK_LEN + TICK_TO_LINE;
+    var handleR = (parseFloat(cs.getPropertyValue("--ms-handle-size")) || 42) / 2;
+    var handleCx = this._lineX + HANDLE_OFFSET;
+    var numLeft = handleCx + handleR + HANDLE_GAP;
+    this._handleCx = handleCx;
+    this._handleR = handleR;
+
+    el.style.setProperty("--ms-line-x", this._lineX + "px");
+    el.style.setProperty("--ms-handle-cx", handleCx + "px");
+    el.style.setProperty("--ms-number-left", numLeft + "px");
+    el.style.setProperty("--ms-track-width", Math.min(W, handleCx + handleR + 26) + "px");
+
+    // canvas
+    var cw = Math.ceil(this._lineX + 14);
+    this._cw = cw;
+    this.canvas.width = Math.round(cw * this._dpr);
+    this.canvas.height = Math.round(H * this._dpr);
+    this.canvas.style.width = cw + "px";
+    this.canvas.style.height = H + "px";
+
+    // big number: shrink to fit the room that is left
+    var base = parseFloat(cs.getPropertyValue("--ms-value-size")) || 66;
+    var vw = cs.getPropertyValue("--ms-value-weight").trim() || "200";
+    mctx.font = vw + " 100px " + family;
+    var widest = Math.max(
+      mctx.measureText(this._fmtValue(this._min)).width,
+      mctx.measureText(this._fmtValue(this._max)).width,
+      mctx.measureText(this._fmtValue((this._min + this._max) / 2)).width
+    );
+    var avail = Math.max(20, W - numLeft - 2);
+    var fit = widest > 0 ? Math.min(base, (avail / widest) * 100) : base;
+    el.style.setProperty("--ms-value-fit", fit.toFixed(2) + "px");
+  };
+
+  /* ---- events ----------------------------------------------------------- */
+  P._bind = function () {
+    var self = this, track = this.track, el = this.el;
+
+    this._onDown = function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      e.preventDefault();
+      try { track.setPointerCapture(e.pointerId); } catch (_) {}
+      self._pointerId = e.pointerId;
+      var r = track.getBoundingClientRect();
+      var px = e.clientX - r.left, py = e.clientY - r.top;
+      var hy = self._yOf(self._pos);
+      var onHandle = Math.abs(px - self._handleCx) <= self._handleR + 10 && Math.abs(py - hy) <= self._handleR + 10;
+      self._grab = onHandle ? py - hy : 0;   // keep the handle under the finger where it was grabbed
+      self._dragging = true;
+      self._moved = false;
+      self._startY = py;
+      el.classList.add("is-active");
+      try { el.focus({ preventScroll: true }); } catch (_) {}
+      self._pointTo(py - self._grab, onHandle ? "drag" : "tap");
+    };
+    this._onMove = function (e) {
+      if (!self._dragging || e.pointerId !== self._pointerId) return;
+      e.preventDefault();
+      var r = track.getBoundingClientRect();
+      var py = e.clientY - r.top;
+      if (Math.abs(py - self._startY) > 3) self._moved = true;
+      self._pointTo(py - self._grab, "drag");
+    };
+    this._onUp = function (e) {
+      if (!self._dragging || e.pointerId !== self._pointerId) return;
+      self._dragging = false;
+      el.classList.remove("is-active");
+      try { track.releasePointerCapture(e.pointerId); } catch (_) {}
+      self._commit(self._lastSource || "tap");
+      self._kick(); // switch to the relaxed easing for the final settle
+    };
+    this._onTouchMove = function (e) { if (self._dragging) e.preventDefault(); };
+    this._onCtx = function (e) { e.preventDefault(); };
+    this._onKey = function (e) {
+      var s = self._step, v = self.value, big = s * Math.max(1, Math.round((self._max - self._min) / s / 10));
+      var nv = null;
+      switch (e.key) {
+        case "ArrowUp": case "ArrowRight": nv = v + s; break;
+        case "ArrowDown": case "ArrowLeft": nv = v - s; break;
+        case "PageUp": nv = v + big; break;
+        case "PageDown": nv = v - big; break;
+        case "Home": nv = self._min; break;
+        case "End": nv = self._max; break;
+        default: return;
+      }
+      e.preventDefault();
+      self._select(self._snap(nv), "keyboard");
+      self._commit("keyboard");
+    };
+    this._onResize = function () { self._layout(); self._render(); };
+
+    track.addEventListener("pointerdown", this._onDown);
+    track.addEventListener("pointermove", this._onMove);
+    track.addEventListener("pointerup", this._onUp);
+    track.addEventListener("pointercancel", this._onUp);
+    track.addEventListener("lostpointercapture", this._onUp);
+    track.addEventListener("touchmove", this._onTouchMove, { passive: false });
+    track.addEventListener("contextmenu", this._onCtx);
+    el.addEventListener("keydown", this._onKey);
+
+    if (typeof ResizeObserver !== "undefined") {
+      this._ro = new ResizeObserver(this._onResize);
+      this._ro.observe(el);
+    } else {
+      window.addEventListener("resize", this._onResize);
+    }
+    window.addEventListener("orientationchange", this._onResize);
+
+    // Re-layout once web fonts finish loading so measurements are right.
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { if (self.el) self._onResize(); });
+    }
+  };
+
+  /* ---- selection -------------------------------------------------------- */
+  P._pointTo = function (y, source) {
+    var f = 1 - (y - this._top) / (this._bottom - this._top);
+    this._lastSource = source;
+    this._select(this._snap(this._min + clamp(f, 0, 1) * (this._max - this._min)), source);
+  };
+
+  P._select = function (v, source) {
+    this._target = this._frac(v);
+    if (v !== this.value) {
+      this.value = v;
+      this._syncText();
+      this._syncAria();
+      var info = this._info(source);
+      if (typeof this._opts.onInput === "function") this._opts.onInput(v, info);
+      if (typeof this._opts.onChange === "function") this._opts.onChange(v, info);
+      this.el.dispatchEvent(new CustomEvent("ms:change", { bubbles: true, detail: Object.assign({ value: v }, info) }));
+    }
+    this._kick();
+  };
+
+  P._commit = function (source) {
+    if (typeof this._opts.onCommit === "function") this._opts.onCommit(this.value, this._info(source));
+  };
+
+  P._info = function (source) {
+    return { source: source, formatted: this._fmtValue(this.value), percent: this._frac(this.value) * 100 };
+  };
+
+  P._syncText = function () {
+    var t = this._fmtValue(this.value);
+    if (this.num.textContent !== t) this.num.textContent = t;
+  };
+  P._syncAria = function () {
+    this.el.setAttribute("aria-valuenow", this.value);
+    this.el.setAttribute("aria-valuetext", this._fmtValue(this.value) + (this._unit ? " " + this._unit : ""));
+  };
+
+  /* ---- animation loop --------------------------------------------------- */
+  P._kick = function () {
+    if (this._raf) return;
+    var self = this;
+    this._lastT = 0;
+    this._raf = requestAnimationFrame(function tick(t) {
+      var dt = self._lastT ? Math.min(64, t - self._lastT) : 16;
+      self._lastT = t;
+      var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var tc = reduce ? 0 : self._dragging ? 34 : 105; // ms – tight while dragging, relaxed on tap
+      var diff = self._target - self._pos;
+      var k = tc ? 1 - Math.exp(-dt / tc) : 1;
+      self._pos += diff * k;
+      var px = Math.abs(self._target - self._pos) * (self._bottom - self._top);
+      if (px < 0.04) self._pos = self._target;
+      self._render();
+      if (self._pos !== self._target) self._raf = requestAnimationFrame(tick);
+      else self._raf = 0;
+    });
+  };
+
+  /* ---- rendering -------------------------------------------------------- */
+  P._render = function () {
+    if (!this._laidOut) return;
+    var f = this._pos;
+    var y = this._yOf(f);
+    var rgb = colorAt(this._stops, clamp(f, 0, 1));
+    var css = "rgb(" + Math.round(rgb[0]) + "," + Math.round(rgb[1]) + "," + Math.round(rgb[2]) + ")";
+
+    this.el.style.setProperty("--ms-color", css);
+    this.handle.style.transform = "translate3d(0," + y.toFixed(2) + "px,0)" + (this._dragging ? " scale(1.05)" : "");
+    this.valueBox.style.transform = "translate3d(0," + y.toFixed(2) + "px,0)";
+    this._draw(y, rgb);
+  };
+
+  P._draw = function (hy, rgb) {
+    var ctx = this.ctx, dpr = this._dpr, H = this._H, L = this._lineX;
+    var top = this._top, bottom = this._bottom;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, this._cw, H);
+
+    // --- ticks
+    var n = Math.floor((this._max - this._min) / this._tick + 1e-9);
+    var xr = L - TICK_TO_LINE;
+    var half = 0.25 / dpr;
+    for (var t = 0; t <= n; t++) {
+      var v = this._min + t * this._tick;
+      var ty = Math.round(this._yOf(this._frac(v)) * dpr) / dpr;
+      var d = Math.abs(ty - hy);
+      var shift = bumpShift(d);
+      var major = isMultiple(v - this._min, this._major);
+      var x2 = xr - BUMP_DEPTH * shift, x1 = x2 - TICK_LEN;
+      ctx.beginPath();
+      if (major) {
+        ctx.lineWidth = 0.85;
+        ctx.strokeStyle = this._cMajor;
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.lineWidth = 0.5;
+        ctx.strokeStyle = this._cTick;
+        ctx.globalAlpha = 1 - 0.9 * cosEase(d / 40); // minor ticks melt into the glow
+      }
+      ctx.moveTo(x1, ty + half);
+      ctx.lineTo(x2, ty + half);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    // --- labels (slide left, grow and brighten right next to the handle)
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    var labelX = xr - TICK_LEN - LABEL_TO_TICK;
+    var ln = Math.floor((this._max - this._min) / this._labelEvery + 1e-9);
+    for (var j = 0; j <= ln; j++) {
+      var lv = this._min + j * this._labelEvery;
+      var isBase = j === 0 && this._unit && !this._unitBelow;
+      var ly = this._yOf(this._frac(lv));
+      var ld = Math.abs(ly - hy);
+      var grow = bumpGrow(ld), lshift = bumpShift(ld);
+      var text, size, weight, alpha, col;
+      if (isBase) {
+        text = this._unit; weight = this._labelWeight;
+        size = this._labelSize * (1 + 0.1 * grow);
+        alpha = 0.92; col = this._cUnit;
+      } else {
+        text = this._fmtLabel(lv); weight = this._labelWeight;
+        size = this._labelSize * (1 + LABEL_BUMP_SCALE * grow);
+        alpha = 0.85 * Math.pow(Math.max(0, 1 - ld / LABEL_FADE_DIST), 1.6) * (1 - 0.35 * cosEase(ld / 22));
+        col = this._cLabel;
+      }
+      if (!text || alpha < 0.01) continue;
+      ctx.font = weight + " " + size.toFixed(2) + "px " + this._family;
+      ctx.fillStyle = rgba(col, alpha.toFixed(3));
+      ctx.fillText(text, labelX - BUMP_DEPTH * 1.15 * lshift, ly + 0.5);
+    }
+
+    // --- line geometry (dents toward the left around the handle)
+    var yEnd = bottom + 1;
+    var pts = [];
+    for (var yy = top; yy < yEnd; yy += 2) pts.push([L - BUMP_DEPTH * bumpLine(Math.abs(yy - hy)), yy]);
+    pts.push([L - BUMP_DEPTH * bumpLine(Math.abs(yEnd - hy)), yEnd]);
+
+    // --- glow, drawn over ticks and labels, clipped to the lit side of the line
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(0, top);
+    for (var i = 0; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.lineTo(0, yEnd);
+    ctx.closePath();
+    ctx.clip();
+    var gi = this._dragging ? 1.12 : 1;
+    ctx.translate(L - 4, hy);
+    ctx.scale(1.12, 1);
+    var R = 44;
+    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
+    g.addColorStop(0, rgba(rgb, 0.92 * gi));
+    g.addColorStop(0.3, rgba(rgb, 0.58 * gi));
+    g.addColorStop(0.62, rgba(rgb, 0.2 * gi));
+    g.addColorStop(1, rgba(rgb, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(-R, -R, R * 2, R * 2);
+    ctx.restore();
+
+    // --- line: grey above the handle, value colour from the handle downward
+    var lg = ctx.createLinearGradient(0, top, 0, yEnd);
+    var p0 = clamp((hy - 62 - top) / (yEnd - top), 0, 1);
+    var p1 = clamp((hy - 12 - top) / (yEnd - top), p0, 1);
+    lg.addColorStop(0, this._cIdle);
+    lg.addColorStop(p0, this._cIdle);
+    lg.addColorStop(p1, rgba(rgb, 1));
+    lg.addColorStop(1, rgba(rgb, 1));
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var q = 1; q < pts.length; q++) ctx.lineTo(pts[q][0], pts[q][1]);
+    ctx.lineWidth = this._lineWidth;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = lg;
+    ctx.stroke();
+  };
+
+  /* ---- public API ------------------------------------------------------- */
+  P.getValue = function () { return this.value; };
+
+  P.setValue = function (v, opts) {
+    opts = opts || {};
+    var s = this._snap(v);
+    if (opts.silent) {
+      this.value = s; this._target = this._frac(s);
+      this._syncText(); this._syncAria();
+      if (opts.animate === false) { this._pos = this._target; this._render(); } else this._kick();
+      return s;
+    }
+    this._select(s, "api");
+    if (opts.animate === false) { this._pos = this._target; this._render(); }
+    return s;
+  };
+
+  P.update = function (options) {
+    Object.assign(this._opts, options || {});
+    this._applyOptions();
+    this._layout();
+    this.value = this._snap(this.value);
+    this._pos = this._target = this._frac(this.value);
+    this._syncText(); this._syncAria();
+    this._render();
+  };
+
+  P.destroy = function () {
+    var t = this.track;
+    if (this._raf) cancelAnimationFrame(this._raf);
+    t.removeEventListener("pointerdown", this._onDown);
+    t.removeEventListener("pointermove", this._onMove);
+    t.removeEventListener("pointerup", this._onUp);
+    t.removeEventListener("pointercancel", this._onUp);
+    t.removeEventListener("lostpointercapture", this._onUp);
+    t.removeEventListener("touchmove", this._onTouchMove);
+    t.removeEventListener("contextmenu", this._onCtx);
+    this.el.removeEventListener("keydown", this._onKey);
+    if (this._ro) this._ro.disconnect();
+    window.removeEventListener("resize", this._onResize);
+    window.removeEventListener("orientationchange", this._onResize);
+    this.el.innerHTML = "";
+    this.el._measureSlider = null;
+  };
+
+  /** Initialise every element matching a selector (default: [data-measure-slider]). */
+  MeasureSlider.init = function (selector, options) {
+    return Array.prototype.map.call(document.querySelectorAll(selector || "[data-measure-slider]"), function (el) {
+      return new MeasureSlider(el, options);
+    });
+  };
+
+  MeasureSlider.defaults = DEFAULTS;
+  return MeasureSlider;
+});
+
+// Measure sheet: the slider-based amount picker used for every quantity in the app
+// (recipe ingredients, kitchen stock, household measures). Needs measure-slider.js.
+const MEAS_G={g:1,kg:1000},MEAS_V={ml:1,l:1000,tsp:5,tbsp:15,cup:240};
+const MEAS_FRAC={max:8,step:.25,tick:.25,major:1,label:1};
+const MEAS_R={
+ g:[{max:200,step:5,tick:5,major:25,label:50},{max:1000,step:25,tick:25,major:100,label:200}],
+ kg:[{max:5,step:.25,tick:.25,major:1,label:1},{max:25,step:1,tick:1,major:5,label:5}],
+ ml:[{max:250,step:5,tick:5,major:25,label:50},{max:1000,step:25,tick:25,major:100,label:200}],
+ l:[{max:5,step:.25,tick:.25,major:1,label:1},{max:25,step:1,tick:1,major:5,label:5}],
+ tsp:[{max:6,step:.25,tick:.25,major:1,label:1}],
+ tbsp:[MEAS_FRAC],cup:[MEAS_FRAC],
+ pcs:[{max:12,step:.5,tick:.5,major:1,label:2},{max:60,step:1,tick:1,major:5,label:10}],
+ pinch:[{max:6,step:1,tick:1,major:1,label:1}],
+ bunch:[{max:6,step:.5,tick:.5,major:1,label:1}]
+};
+const measRanges=u=>MEAS_R[u]||(measureFor(u)?[MEAS_FRAC]:MEAS_R.pcs);
+const measGrid=(v,s)=>Math.abs(v/s-Math.round(v/s))<1e-6;
+function measPick(u,v){const rs=measRanges(u);let i=rs.findIndex(r=>v<=r.max&&measGrid(v,r.step));if(i<0)i=rs.findIndex(r=>v<=r.max);return i<0?rs.length-1:i}
+function measFactor(u){if(MEAS_G[u])return{f:'w',k:MEAS_G[u]};if(MEAS_V[u])return{f:'v',k:MEAS_V[u]};const m=measureFor(u);return m&&m.ml?{f:'v',k:m.ml}:null}
+function measConv(v,from,to){const a=measFactor(from),b=measFactor(to);return a&&b&&a.f===b.f?{v:v*a.k/b.k,conv:true}:{v,conv:false}}
+const measNum=v=>String(Math.round(v*1000)/1000);
+function measParse(s){s=String(s).trim().replace('¼',' 1/4').replace('½',' 1/2').replace('¾',' 3/4').replace(',','.').trim();if(!s)return NaN;
+ const p=s.split(/\s+/);let t=0;for(const x of p){const f=x.match(/^(\d+)\/(\d+)$/);if(f)t+=+f[1]/(+f[2]||NaN);else if(/^\d*\.?\d+$/.test(x))t+=parseFloat(x);else return NaN}return t}
+function measLabel(q,u){const t=q===''||q==null?'':fq(+q)||'0';return t?esc(t+(u?' '+u:'')):''}
+function measBtn(id,q,u,key,extra){const l=measLabel(q,u);return `<button type="button" class="inp mbtn${l?'':' ph'}" ${id?`id="${id}"`:''} data-meas="${key}" aria-label="Amount: ${l||'not set'}. Opens the measure slider" ${extra||''}><span>${l||'Amount'}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5l4 5.5H8zM12 19.5l-4-5.5h8z"/></svg></button>`}
+function measOpts(m){const r=measRanges(m.u)[m.ri],fr=r.step<1,fmt=v=>fr?(fq(v)||'0'):String(v),u=m.u||'';
+ return{min:0,max:r.max,step:r.step,value:Math.min(m.v||0,r.max),unit:u.length>7?u.slice(0,6)+'…':u,tickInterval:r.tick,majorInterval:r.major,labelInterval:r.label,formatValue:fmt,formatLabel:fmt,ariaLabel:'Amount',
+  onChange(v){m.v=v;m.touched=true;m.blank=false;measSync()}}}
+function measMlText(m){const h=measureFor(m.u);return h&&h.ml&&!m.blank?'≈ '+Math.round(m.v*h.ml)+' ml':''}
+function measSync(){const m=U.m;if(!m)return;const i=$('#meas-v');if(i&&document.activeElement!==i)i.value=m.blank?'':measNum(m.v);const n=$('#meas-ml');if(n)n.textContent=measMlText(m)}
+function measSheet(s){const m=U.m;if(!m)return '';const rs=measRanges(m.u),r=rs[m.ri];
+ const units=m.lock?'':unitSel(m.u);
+ return `<h3>${esc(m.title)}</h3>
+ <div class="mrow"><label for="meas-u">Unit</label>${m.lock?`<b>${esc(m.lock)}</b>`:`<select class="inp" id="meas-u" aria-label="Unit">${units.map(u=>`<option value="${esc(u)}" ${u===m.u?'selected':''}>${esc(u)||'No unit'}</option>`).join('')}</select>`}</div>
+ <div class="mpanel"><div id="meas-ms"></div></div>
+ <div class="mhint small mute" id="meas-ml" aria-live="polite">${measMlText(m)}</div>
+ <div class="mctl"><button type="button" class="mstep" data-a="measminus" aria-label="Less">−</button><input class="inp" id="meas-v" inputmode="decimal" autocomplete="off" aria-label="Exact amount" placeholder="Amount" value="${m.blank?'':measNum(m.v)}"><button type="button" class="mstep" data-a="measplus" aria-label="More">+</button></div>
+ <div class="row mlinks">${m.ri>0?'<button type="button" class="link small" data-a="measfine">‹ Finer range</button>':''}<span class="grow"></span>${m.ri<rs.length-1?'<button type="button" class="link small" data-a="measwide">Wider range ›</button>':''}</div>
+ <div class="row" style="margin-top:8px"><button type="button" class="btn ghost" data-a="meascancel" style="flex:1">Cancel</button>${m.canClear?'<button type="button" class="btn ghost" data-a="measclear" style="flex:1">Clear</button>':''}<button type="button" class="btn" data-a="measdone" style="flex:1.2">Done</button></div>`}
+function mountMeas(){const el=document.getElementById('meas-ms');
+ if(U.mslider&&(!el||U.mslider.el!==el)){try{U.mslider.destroy()}catch(e){}U.mslider=null}
+ if(!el||!U.m||U.mslider||typeof MeasureSlider==='undefined')return;
+ U.mslider=new MeasureSlider(el,measOpts(U.m))}
+function measFinish(q){const m=U.m;U.m=null;
+ if(m.k==='ing'){const g=U.ed.r.ings[m.i];g.q=q===''?'':+measNum(q);g.u=m.u;U.ed.dirty=true;U.sheet=null}
+ else if(m.k==='stk')U.sheet={t:'stk',id:m.id,draft:Object.assign({},m.draft,{q:q===''?'':measNum(q),u:m.u})};
+ else U.sheet={t:'term',kind:'measure',draft:{n:m.draft.n,v:q===''?'':measNum(q)}};
+ draw()}
+function stkBtnSync(){const b=$('#st-mb');if(b)b.querySelector('span').textContent=measLabel($('#st-q').value,$('#st-u').value)||'Amount'}
+const A_meas={
+ measopen(el){const[k,a]=el.dataset.meas.split('|');let m;
+  if(k==='ing'){const g=U.ed.r.ings[+a],blank=g.q===''||g.q==null;m={k,i:+a,title:g.n||'Ingredient amount',u:g.u||'',v:blank?0:+g.q,blank,canClear:true}}
+  else if(k==='stk'){const it=a?st.stock.find(x=>x.id===a):null,q=$('#st-q').value,blank=q==='';
+   m={k,id:a||'',title:($('#st-n')?$('#st-n').value:it&&it.n)||'Amount in stock',u:$('#st-u').value,v:blank?0:parseFloat(q)||0,blank,canClear:true,draft:{n:$('#st-n')?$('#st-n').value:(it?it.n:''),q,u:$('#st-u').value,note:$('#st-note').value}}}
+  else{const v=$('#tm-v').value,blank=v==='';m={k:'term',title:'Size of this measure',u:'ml',lock:'Millilitres',v:blank?0:parseFloat(v)||0,blank,canClear:false,draft:{n:$('#tm-n').value,v}}}
+  m.ri=measPick(m.u,m.v);U.m=m;sheet({t:'meas'})},
+ measminus(){measStep(-1)},measplus(){measStep(1)},
+ measwide(){const m=U.m;m.ri=Math.min(measRanges(m.u).length-1,m.ri+1);draw()},
+ measfine(){const m=U.m;m.ri=Math.max(0,m.ri-1);m.v=Math.min(m.v,measRanges(m.u)[m.ri].max);draw()},
+ measdone(){const m=U.m,i=$('#meas-v');if(i&&i.value.trim()){const x=measParse(i.value);if(!isNaN(x)){m.v=x;m.blank=false;m.touched=true}}measFinish(m.blank&&!m.touched?'':m.v)},
+ measclear(){measFinish('')},
+ meascancel(){const m=U.m;U.m=null;U.sheet=m.k==='ing'?null:m.k==='stk'?{t:'stk',id:m.id,draft:m.draft}:{t:'term',kind:'measure',draft:m.draft};draw()}
+};
+function measStep(d){const m=U.m,r=measRanges(m.u)[m.ri];let v=(m.blank?0:m.v)+d*r.step;v=Math.round(v/r.step)*r.step;v=Math.max(0,Math.min(r.max,Math.round(v*1000)/1000));
+ m.v=v;m.touched=true;m.blank=false;if(U.mslider)U.mslider.setValue(v,{silent:true});const i=$('#meas-v');if(i){i.value=measNum(v)}measSync()}
+document.addEventListener('change',ev=>{const e=ev.target;if(e.id!=='meas-u'||!U.m)return;const m=U.m,old=m.u;m.u=e.value;
+ if(!m.blank){const c=measConv(m.v,old,m.u);m.v=c.v;m.ri=measPick(m.u,m.v);if(c.conv){const r=measRanges(m.u)[m.ri];m.v=Math.max(r.step,Math.round(m.v/r.step)*r.step);m.v=Math.min(m.v,r.max)}}else m.ri=0;
+ draw()});
+document.addEventListener('input',ev=>{const e=ev.target;if(e.id!=='meas-v'||!U.m)return;const m=U.m,x=measParse(e.value);if(isNaN(x)||x<0)return;
+ m.v=x;m.touched=true;m.blank=false;const rs=measRanges(m.u);
+ if(x>rs[m.ri].max&&m.ri<rs.length-1){m.ri=measPick(m.u,x);const keep=e.value;draw();const n=$('#meas-v');if(n){n.value=keep;n.focus()}return}
+ if(U.mslider)U.mslider.setValue(Math.min(x,rs[m.ri].max),{silent:true});const n=$('#meas-ml');if(n)n.textContent=measMlText(m)});
 
 // Licence gate (AppKey). Off until config.js says licenceRequired:true, so nothing changes before go-live.
 // Order: licence lock screen (once per device) -> sign in -> app. The demo is always free.
@@ -1213,12 +2131,13 @@ const A={
  savelink(){const u=$('#l-url').value.trim();if(!u)return toast('Paste a web address');U.ed.r.links.push({id:uid(),url:u,title:$('#l-title').value.trim()||u,desc:$('#l-desc').value.trim()});U.ed.dirty=true;U.sheet=null;draw();toast('Link saved as a bookmark')},
  copyexp(){const t=$('#expout');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>toast('Press and hold to copy'))}catch(e){toast('Press and hold to copy')}}
 };
-Object.assign(A,A_feat);
+Object.assign(A,A_feat,A_meas);
 if(CLOUD)Object.assign(A,A_cloud);
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-theme-set],[data-look-set],[data-vdel],[data-sphdel],[data-a],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
+ const el=ev.target.closest('[data-theme-set],[data-look-set],[data-vdel],[data-sphdel],[data-a],[data-meas],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
  if(!el)return;const d=el.dataset,t=U.stack[U.stack.length-1];
  if(d.a)return A[d.a]&&A[d.a](el);
+ if(d.meas)return A.measopen(el);
  if(d.tab){U.stack=[];endCook();U.tab=d.tab;return draw()}
  if(d.open)return go(d.open);if(d.openr){U.stack.pop();return go(d.openr)}
  if(d.f&&el.classList.contains('chip')){const k=d.f;if(k==='cb')U.f.cb=U.f.cb==='all'?'cur':'all';else U.f[k]=!U.f[k];return draw()}
@@ -1267,7 +2186,7 @@ document.addEventListener('click',ev=>{
  if(d.exp){if(d.exp==='pdf'){const c0=st.cookbooks.find(x=>x.id===(U.sheet.cb||st.cur));const ids0=U.sheet.rid?[U.sheet.rid]:st.recipes.filter(r=>r.cbs.includes(c0.id)&&(!r.priv||r.by===st.me)&&!r.draft).map(r=>r.id);return printBook(ids0,U.sheet.rid?(rec(U.sheet.rid)||{}).name:c0.name)}const c=st.cookbooks.find(x=>x.id===(U.sheet.cb||st.cur));const ids=U.sheet.rid?[U.sheet.rid]:st.recipes.filter(r=>r.cbs.includes(c.id)&&(!r.priv||r.by===st.me)).map(r=>r.id);return exportData(ids,d.exp==='backup'?'Full backup':d.exp==='json'?'Structured data':'Readable cookbook',d.exp)}
  if(d.export1)return sheet({t:'export',rid:d.export1});
  if(d.stk){U.stv=null;return sheet({t:'stk',id:d.stk})}
- if(d.stv){U.stv=d.stv;const q=$('#st-q')?.value,n=$('#st-n')?.value,nt=$('#st-note')?.value,u=$('#st-u')?.value;draw();if($('#st-q'))$('#st-q').value=q;if($('#st-n'))$('#st-n').value=n||'';if($('#st-note'))$('#st-note').value=nt;if($('#st-u'))$('#st-u').value=u;return}
+ if(d.stv){U.stv=d.stv;const q=$('#st-q')?.value,n=$('#st-n')?.value,nt=$('#st-note')?.value,u=$('#st-u')?.value;draw();if($('#st-q'))$('#st-q').value=q;if($('#st-n'))$('#st-n').value=n||'';if($('#st-note'))$('#st-note').value=nt;if($('#st-u'))$('#st-u').value=u;stkBtnSync();return}
  if(d.stksave!==undefined){const nameEl=$('#st-n');const o=d.stksave?st.stock.find(x=>x.id===d.stksave):{id:uid(),cb:st.cur,n:(nameEl?nameEl.value.trim():'')};if(!o.n)return toast('Enter an ingredient');if(!d.stksave)st.stock.push(o);o.q=$('#st-q').value.trim();o.u=$('#st-u').value;o.note=$('#st-note').value.trim();o.st=U.stv||o.st||'Available';U.stv=null;U.sheet=null;save();return draw()}
  if(d.stkdel){st.stock=st.stock.filter(x=>x.id!==d.stkdel);U.sheet=null;save();return draw()}
  if(d.shop){const x=st.shop.find(s=>s.id===d.shop);x.done=!x.done;save();return draw()}
