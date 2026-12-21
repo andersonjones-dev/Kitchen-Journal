@@ -1,0 +1,123 @@
+/* ==========================================================================
+   MagicTabBar — bottom tab bar with a bubble that hops between notches.
+   Theme it with the --mtb-* custom properties on .mtb or any parent.
+   ========================================================================== */
+
+.mtb {
+  --mtb-bar: #ffffff;
+  --mtb-icon: #17111c;
+  --mtb-icon-on: #ffffff;
+  --mtb-bubble-1: #e65d92;   /* highlight */
+  --mtb-bubble-2: #b52f77;
+  --mtb-bubble-3: #7c2161;   /* shade */
+  --mtb-bar-h: 76px;         /* icon area of the bar (the home-indicator space is added below) */
+  --mtb-overhang: 66px;      /* room above the bar for the bubble to fly */
+  --mtb-safe: max(10px, env(safe-area-inset-bottom, 0px));
+
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  height: calc(var(--mtb-overhang) + var(--mtb-bar-h) + var(--mtb-safe));
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* the white bar (an SVG path redrawn every frame so the notches can move) */
+.mtb__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--mtb-bar-h) + var(--mtb-safe));
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 -8px 18px rgba(8, 0, 16, 0.28));
+}
+.mtb__bar path { fill: var(--mtb-bar); }
+
+/* tabs */
+.mtb__tabs { position: absolute; inset: 0; }
+.mtb__tab {
+  position: absolute;
+  top: var(--mtb-overhang);
+  height: var(--mtb-bar-h);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  color: var(--mtb-icon);
+  cursor: pointer;
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.mtb__tab svg {
+  width: 26px;
+  height: 26px;
+  margin-top: 26px;               /* icon centre sits 39px below the bar's top edge */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  will-change: opacity;
+}
+.mtb__tab:focus-visible { outline: none; }
+.mtb__tab:focus-visible svg { outline: 2px solid var(--mtb-bubble-2); outline-offset: 6px; border-radius: 8px; }
+
+/* the bubble */
+.mtb__bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--mtb-bubble-size, 52px);
+  height: var(--mtb-bubble-size, 52px);
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+  background:
+    radial-gradient(circle at 32% 24%, var(--mtb-bubble-1), transparent 58%),
+    linear-gradient(155deg, var(--mtb-bubble-2), var(--mtb-bubble-3));
+  box-shadow:
+    0 10px 20px rgba(20, 0, 30, 0.38),
+    inset 0 1px 1px rgba(255, 255, 255, 0.28),
+    inset 0 -3px 6px rgba(60, 0, 50, 0.28);
+}
+.mtb__bubble svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  fill: none;
+  stroke: var(--mtb-icon-on);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* optional labels + action slot (used by apps that need a centre "add" button) */
+.mtb--labels .mtb__tab svg { margin-top: 16px; }
+.mtb__label {
+  position: absolute; left: 0; right: 0; top: 56px;
+  font-size: 11px; font-weight: 700; line-height: 14px; text-align: center;
+  color: var(--mtb-label, var(--mtb-icon)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mtb__tab[aria-selected="true"] .mtb__label { color: var(--mtb-label-on, var(--mtb-bubble-2)); }
+.mtb__act {
+  display: flex; align-items: center; justify-content: center;
+  width: 46px; height: 46px; margin-top: 5px; border-radius: 50%;
+  background: var(--mtb-action, var(--mtb-bubble-2)); color: #fff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+}
+.mtb__act svg { width: 24px; height: 24px; margin: 0; stroke: #fff; }
