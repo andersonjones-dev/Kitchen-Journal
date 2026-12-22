@@ -58,6 +58,7 @@ function viewHome(){
  <button class="card row sp" style="width:100%;padding:12px 16px" data-a="cbsheet"><span class="row"><span class="ib plain" style="background:var(--tint);color:var(--moss)">${ic('book')}</span><span><span class="lbl">Active cookbook</span><br><b>${esc(cb().name)}</b></span></span>${ic('swap')}</button>
  <div class="srch" style="margin-top:12px">${ic('search')}<input id="hq" placeholder="Find a recipe or ingredient" aria-label="Find a recipe or ingredient" value=""></div>
  <button class="btn full" style="margin-top:12px" data-a="add">${ic('plus')} Add a recipe</button>
+ ${window.mlHas&&window.mlHas()?`<div class="sec"><div class="top"><h2 class="h2">Most loved</h2></div><div id="ml-slot" class="ml-slot"></div></div>`:''}
  ${up.length?`<div class="sec"><div class="top"><h2 class="h2">Coming up</h2><button class="link" data-tab="plan">Meal plan</button></div><div class="list">${up.map(p=>{const r=rec(p.rid);return `<button class="li" data-open="${r.id}"><span class="grow"><b>${esc(r.name)}</b><br><span class="small mute">${fmtDate(p.date)} · ${p.meal}</span></span>${ic('back').replace('M15 5l-7 7 7 7','M9 5l7 7-7 7')}</button>`}).join('')}</div></div>`:''}
  ${recent.length?`<div class="sec"><div class="top"><h2 class="h2">Recently viewed</h2></div><div class="hs">${recent.map(r=>cardH(r)).join('')}</div></div>`:''}
  ${favs.length?`<div class="sec"><div class="top"><h2 class="h2">Favourites</h2><button class="link" data-a="favs">See all</button></div><div class="hs">${favs.map(r=>cardH(r)).join('')}</div></div>`:''}
