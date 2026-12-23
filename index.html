@@ -1085,12 +1085,14 @@ function sheetHtml(s){
 function draw(){
  if(CLOUD&&U.boot!=='ready'){$('#app').innerHTML=viewAuth()+(U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:'');return}
  const cs=$('.main')?$('.main').scrollTop:0,t=U.stack[U.stack.length-1];
+ const tk=t?t.t+(t.id||''):'',eb=$('.screen>.body'),bs=eb&&window._bk===tk?eb.scrollTop:0;
  const body={home:viewHome,recipes:viewRecipes,plan:viewPlan,books:viewBooks}[U.tab]();
  let top='';
  if(t){top={r:()=>viewRecipe(t.id),cook:()=>viewCook(t.id),ed:viewEditor,add:viewAddChoice,book:()=>viewBook(t.id),stock:viewStock,mnu:()=>viewMenuScreen(t.id),menu:viewMenu,about:viewAbout,account:()=>viewAccount()}[t.t]()}
  const tab=(k,n,l)=>`<button class="${U.tab===k&&!t?'on':''}" data-tab="${k}" aria-label="${l}">${ic(n)}<span>${l}</span></button>`;
- $('#app').innerHTML=`${DEMO?`<div class="strip"><span>Demo with sample recipes. Nothing is saved to an account.</span><button class="how" data-a="exitdemo">Exit</button></div>`:''}${CLOUD&&U.sync!=='ok'?`<div class="strip warn"><span>${U.sync==='offline'?'Offline. Changes sync when you reconnect.':U.sync==='error'?'Some changes could not be saved.':'Saving…'}</span></div>`:''}${U.update?`<div class="strip"><span>A new version is ready</span><button class="how" data-a="doupdate">Update</button></div>`:''}${st.install&&!STANDALONE?`<div class="strip"><span>Add this app to your Home Screen</span><button class="how" data-a="how">How</button><button class="x" data-a="hideinstall" aria-label="Dismiss">✕</button></div>`:''}<div class="main" id="main">${body}</div><div id="mtb-slot"></div>${top}${U.sheet?`<div class="scrim" data-a="closesheet"></div><div class="sheet" role="dialog"><div class="grab"></div>${sheetHtml(U.sheet)}</div>`:''}${U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:''}`;
+ $('#app').innerHTML=`${DEMO?`<div class="strip"><span>Demo with sample recipes. Nothing is saved to an account.</span><button class="how" data-a="exitdemo">Exit</button></div>`:''}${CLOUD&&U.sync!=='ok'?`<div class="strip warn"><span>${U.sync==='offline'?'Offline. Changes sync when you reconnect.':U.sync==='error'?'Not saved yet. Your work is kept on this phone.'+(U.syncMsg?' ('+esc(U.syncMsg)+')':''):'Saving…'}</span>${U.sync==='error'?'<button class="how" data-a="retrysync">Retry</button>':''}</div>`:''}${U.update?`<div class="strip"><span>A new version is ready</span><button class="how" data-a="doupdate">Update</button></div>`:''}${st.install&&!STANDALONE?`<div class="strip"><span>Add this app to your Home Screen</span><button class="how" data-a="how">How</button><button class="x" data-a="hideinstall" aria-label="Dismiss">✕</button></div>`:''}<div class="main" id="main">${body}</div><div id="mtb-slot"></div>${top}${U.sheet?`<div class="scrim" data-a="closesheet"></div><div class="sheet" role="dialog"><div class="grab"></div>${sheetHtml(U.sheet)}</div>`:''}${U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:''}`;
  if($('.main'))$('.main').scrollTop=cs;
+ window._bk=tk;{const nb=$('.screen>.body');if(nb&&bs)nb.scrollTop=bs}
  const sc=$('#sc-r .body');if(sc&&U.rs!=null){sc.scrollTop=U.rs}
  mountTabs();mountMeas();if(window.mountLoved)mountLoved()}
 function go(id){const r=rec(id);if(!r)return;r.viewed=today();(st.views=st.views||{})[id]=today();persist();U.serv=null;U.mode='detailed';open({t:'r',id})}
@@ -1115,6 +1117,8 @@ function printBook(ids,title){
  U.sheet=null;draw();
  const imgs=[...root.querySelectorAll('img')];
  Promise.race([Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))),new Promise(r=>setTimeout(r,5000))]).then(()=>{window.addEventListener('afterprint',done,{once:true});try{window.print()}catch(x){toast('Printing is not available here');done()}})}
+
+function seeNew(sel){const l=[...document.querySelectorAll(sel)].pop();if(l)l.closest('.sub').scrollIntoView({block:'nearest'})}
 
 // Extras: ingredient nicknames, household measures, occasion menus, cooked-it notes, hands-free cooking.
 // Starter list of common names. The family can add more in Kitchen stock.
@@ -2718,7 +2722,8 @@ async function signPhotos(rs){
  if(!ps.length)return;
  try{const out=await api('/storage/v1/object/sign/kj-media',{method:'POST',body:{expiresIn:604800,paths:ps}});const m={};(out||[]).forEach(o=>{if(o.signedURL)m[o.path]=KJ_CONFIG.url+'/storage/v1'+o.signedURL});
   rs.forEach(r=>{if(r.photoPath)r.photo=m[r.photoPath]||'';(r.steps||[]).forEach(x=>{if(x.photoPath)x.photo=m[x.photoPath]||''});(r.voices||[]).forEach(v=>{if(v.path)v.url=m[v.path]||''})})}catch(e){}}
-async function pull(){
+async function pull(force){
+ if(!force&&base&&hasPending())throw Object.assign(new Error('Your changes are still saving'),{pending:true});
  const me=sess.user.id,g=q=>api('/rest/v1/'+q);
  const [mem,cbs,recs,rc,fav,ck,plan,stock,shop,mnu,mit,trm]=await Promise.all([g('kj_members?select=*'),g('kj_cookbooks?select=*&order=created_at'),g('kj_recipes?select=*&order=created_at.desc'),g('kj_recipe_cookbooks?select=recipe_id,cookbook_id'),g('kj_favourites?select=recipe_id'),g('kj_cooked?select=id,recipe_id,cooked_on,user_id,note'),g('kj_plan?select=*'),g('kj_stock?select=*&order=name'),g('kj_shop?select=*&order=created_at'),g('kj_menus?select=*&order=created_at'),g('kj_menu_items?select=*&order=position'),g('kj_terms?select=*&order=created_at')]);
  const users={};mem.forEach(m=>{users[m.user_id]={id:m.user_id,name:m.display_name}});
@@ -2775,13 +2780,15 @@ async function pushDiff(){
  let deleted=false;
  for(const k of chgK('kj_cookbooks'))await upd('kj_cookbooks',k,'id=eq.'+k,cur.kj_cookbooks[k]);
  for(const k of chgK('kj_members')){const[c,u]=k.split('|');await upd('kj_members',k,'cookbook_id=eq.'+c+'&user_id=eq.'+u,cur.kj_members[k])}
- for(const k of newK('kj_recipes'))await ins('kj_recipes',k,Object.assign({id:k,owner_id:me,by_user:me,entered_by:me},cur.kj_recipes[k]));
- const conflicts=[];
- for(const k of chgK('kj_recipes')){const r=rec(k);
-  const rows=await api('/rest/v1/kj_recipes?id=eq.'+k+'&version=eq.'+r.version+'&select=version',{method:'PATCH',body:cur.kj_recipes[k],headers:{Prefer:'return=representation'}});
-  if(rows&&rows.length){r.version=rows[0].version;B('kj_recipes')[k]=cur.kj_recipes[k]}else conflicts.push(k)}
+ for(const k of newK('kj_recipes')){const r=rec(k);
+  await rpc('kj_save_recipe',{p_id:k,p_row:cur.kj_recipes[k],p_cbs:r.cbs,p_version:null});
+  B('kj_recipes')[k]=cur.kj_recipes[k];r.version=1;r.cbs.forEach(c=>{const l=k+'|'+c;B('kj_recipe_cookbooks')[l]=cur.kj_recipe_cookbooks[l]})}
  for(const k of newK('kj_recipe_cookbooks'))await ins('kj_recipe_cookbooks',k,Object.assign({added_by:me},cur.kj_recipe_cookbooks[k]));
  for(const k of newK('kj_favourites'))await ins('kj_favourites',k,{user_id:me,recipe_id:k});
+ const conflicts=[];
+ for(const k of chgK('kj_recipes')){const r=rec(k);
+  const nv=await rpc('kj_save_recipe',{p_id:k,p_row:cur.kj_recipes[k],p_cbs:null,p_version:r.version});
+  if(nv){r.version=nv;B('kj_recipes')[k]=cur.kj_recipes[k]}else conflicts.push(k)}
  for(const k of newK('kj_cooked'))await ins('kj_cooked',k,Object.assign({user_id:me},cur.kj_cooked[k]));
  for(const t of ['kj_plan','kj_stock','kj_shop','kj_menus','kj_terms']){
   for(const k of newK(t))await ins(t,k,Object.assign({},cur[t][k],t==='kj_plan'||t==='kj_menus'||t==='kj_terms'?{created_by:me}:{}));
@@ -2798,18 +2805,17 @@ async function pushDiff(){
  if(conflicts.length){
   // Someone else changed these recipes first. Keep their version and save your edit as a separate copy.
   for(const k of conflicts){const r=rec(k),c=JSON.parse(J(r));c.id=uid();c.name=r.name+' (my edit)';c.by=me;c.entered=me;c.fav=false;c.lastCooked=null;
-   const row=rRow(c);await api('/rest/v1/kj_recipes',{method:'POST',body:Object.assign({id:c.id,owner_id:me,by_user:me,entered_by:me},row),headers:Pi});
-   for(const cbid of r.cbs)await api('/rest/v1/kj_recipe_cookbooks',{method:'POST',body:{recipe_id:c.id,cookbook_id:cbid,added_by:me},headers:Pi})}
+   await rpc('kj_save_recipe',{p_id:c.id,p_row:rRow(c),p_cbs:r.cbs,p_version:null})}
   U.conflict=true}
- if(deleted||conflicts.length)await pull();
+ if(deleted||conflicts.length)await pull(true);
  persist()}
 function setSync(s){if(U.sync!==s){U.sync=s;if(U.boot==='ready'&&!U.ed&&!U.cs&&!U.sheet)draw()}}
 async function syncUp(){
  if(DEMO||!sess||!base)return;
  if(syncing){again=true;return}
  syncing=true;
- try{do{again=false;await pushDiff()}while(again);setSync('ok');if(U.conflict){U.conflict=false;draw();toast('Someone changed a recipe first. Your edits were saved as a copy.')}}
- catch(e){if(e.offline)setSync('offline');else if(e.status===401)signOutLocal();else{setSync('error');try{await pull();draw();toast('Some changes were not allowed, so they were undone')}catch(x){}}}
+ try{do{again=false;await pushDiff()}while(again);U.syncMsg='';setSync('ok');if(U.conflict){U.conflict=false;draw();toast('Someone changed a recipe first. Your edits were saved as a copy.')}}
+ catch(e){if(e.offline)setSync('offline');else if(e.status===401)signOutLocal();else{U.syncMsg=(e.message||'Error')+(e.status?' ('+e.status+')':'');setSync('error')}}
  finally{syncing=false}}
 function queueSync(){if(DEMO||!sess||!base)return;setSync(navigator.onLine?'pending':'offline');clearTimeout(syncT);syncT=setTimeout(syncUp,500)}
 async function pullIdle(){
@@ -2843,7 +2849,7 @@ async function enter(){
  catch(e){
   if(e.status===401)return signOutLocal();
   if(!base){U.boot='auth';U.auth={step:'email',err:e.offline?'You need an internet connection the first time you sign in.':e.message};return draw()}
-  setSync('offline')}
+  setSync(e.pending?'error':'offline')}
  const join=localStorage.getItem('kj-join');
  const hasPersonal=st.cookbooks.some(c=>!c.shared&&c.members.some(m=>m.u===me&&m.role==='owner'));
  if(join||!hasPersonal){
@@ -2867,6 +2873,7 @@ async function cloudInvite(e){
   const link=location.origin+location.pathname+'?join='+code;U.sheet={t:'invitelink',link,cb:e.dataset.cb};draw()}
  catch(err){toast(err.offline?'Connect to the internet to invite someone':err.message)}}
 const A_cloud={
+ retrysync(){U.toast='';syncUp()},
  startdemo(){CLOUD=false;DEMO=true;st=demoData();U.boot='ready';U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';U.sync='ok';draw()},
  exitdemo(){CLOUD=true;DEMO=false;U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';try{history.replaceState(null,'',location.pathname)}catch(e){}
   gateThen(()=>{if(sess){enter()}else{st=emptySt();U.boot='auth';U.auth={step:'email'};draw()}})},
@@ -2928,7 +2935,7 @@ const A={
  addstock(){U.stv=null;sheet({t:'stk'})},
  resetdemo(){confirmThen('Reset sample data','This replaces everything in the demo with the original sample recipes.','Reset',()=>{st=DEMO?demoData():seed();save();U.stack=[];U.tab='home';U.sheet=null;draw();toast('Sample data restored')})},
  confirmok(){const f=U.confirm;U.confirm=null;U.sheet=null;f&&f();draw()},
- iadd(){U.ed.r.ings.push(I('','','','',''));draw()},sadd(){U.ed.r.steps.push(S('',''));draw()},
+ iadd(){U.ed.r.ings.push(I('','','','',''));draw();seeNew('[data-i$="|n"]')},sadd(){U.ed.r.steps.push(S('',''));draw();seeNew('[data-s$="|t"]')},
  edcancel(){if(U.ed.dirty)return confirmThen('Discard changes?','Your changes to this recipe will be lost.','Discard',()=>{U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed')});U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed');draw()},
  edsave(){saveEd(false)},edsavedraft(){saveEd(true)},
  recvoice(){U.vs=null;sheet({t:'voice',target:'recipe'})},

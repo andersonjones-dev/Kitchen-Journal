@@ -22,12 +22,14 @@ function sheetHtml(s){
 function draw(){
  if(CLOUD&&U.boot!=='ready'){$('#app').innerHTML=viewAuth()+(U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:'');return}
  const cs=$('.main')?$('.main').scrollTop:0,t=U.stack[U.stack.length-1];
+ const tk=t?t.t+(t.id||''):'',eb=$('.screen>.body'),bs=eb&&window._bk===tk?eb.scrollTop:0;
  const body={home:viewHome,recipes:viewRecipes,plan:viewPlan,books:viewBooks}[U.tab]();
  let top='';
  if(t){top={r:()=>viewRecipe(t.id),cook:()=>viewCook(t.id),ed:viewEditor,add:viewAddChoice,book:()=>viewBook(t.id),stock:viewStock,mnu:()=>viewMenuScreen(t.id),menu:viewMenu,about:viewAbout,account:()=>viewAccount()}[t.t]()}
  const tab=(k,n,l)=>`<button class="${U.tab===k&&!t?'on':''}" data-tab="${k}" aria-label="${l}">${ic(n)}<span>${l}</span></button>`;
- $('#app').innerHTML=`${DEMO?`<div class="strip"><span>Demo with sample recipes. Nothing is saved to an account.</span><button class="how" data-a="exitdemo">Exit</button></div>`:''}${CLOUD&&U.sync!=='ok'?`<div class="strip warn"><span>${U.sync==='offline'?'Offline. Changes sync when you reconnect.':U.sync==='error'?'Some changes could not be saved.':'Saving…'}</span></div>`:''}${U.update?`<div class="strip"><span>A new version is ready</span><button class="how" data-a="doupdate">Update</button></div>`:''}${st.install&&!STANDALONE?`<div class="strip"><span>Add this app to your Home Screen</span><button class="how" data-a="how">How</button><button class="x" data-a="hideinstall" aria-label="Dismiss">✕</button></div>`:''}<div class="main" id="main">${body}</div><div id="mtb-slot"></div>${top}${U.sheet?`<div class="scrim" data-a="closesheet"></div><div class="sheet" role="dialog"><div class="grab"></div>${sheetHtml(U.sheet)}</div>`:''}${U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:''}`;
+ $('#app').innerHTML=`${DEMO?`<div class="strip"><span>Demo with sample recipes. Nothing is saved to an account.</span><button class="how" data-a="exitdemo">Exit</button></div>`:''}${CLOUD&&U.sync!=='ok'?`<div class="strip warn"><span>${U.sync==='offline'?'Offline. Changes sync when you reconnect.':U.sync==='error'?'Not saved yet. Your work is kept on this phone.'+(U.syncMsg?' ('+esc(U.syncMsg)+')':''):'Saving…'}</span>${U.sync==='error'?'<button class="how" data-a="retrysync">Retry</button>':''}</div>`:''}${U.update?`<div class="strip"><span>A new version is ready</span><button class="how" data-a="doupdate">Update</button></div>`:''}${st.install&&!STANDALONE?`<div class="strip"><span>Add this app to your Home Screen</span><button class="how" data-a="how">How</button><button class="x" data-a="hideinstall" aria-label="Dismiss">✕</button></div>`:''}<div class="main" id="main">${body}</div><div id="mtb-slot"></div>${top}${U.sheet?`<div class="scrim" data-a="closesheet"></div><div class="sheet" role="dialog"><div class="grab"></div>${sheetHtml(U.sheet)}</div>`:''}${U.toast?`<div class="toast" role="status">${esc(U.toast)}</div>`:''}`;
  if($('.main'))$('.main').scrollTop=cs;
+ window._bk=tk;{const nb=$('.screen>.body');if(nb&&bs)nb.scrollTop=bs}
  const sc=$('#sc-r .body');if(sc&&U.rs!=null){sc.scrollTop=U.rs}
  mountTabs();mountMeas();if(window.mountLoved)mountLoved()}
 function go(id){const r=rec(id);if(!r)return;r.viewed=today();(st.views=st.views||{})[id]=today();persist();U.serv=null;U.mode='detailed';open({t:'r',id})}
@@ -52,3 +54,5 @@ function printBook(ids,title){
  U.sheet=null;draw();
  const imgs=[...root.querySelectorAll('img')];
  Promise.race([Promise.all(imgs.map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))),new Promise(r=>setTimeout(r,5000))]).then(()=>{window.addEventListener('afterprint',done,{once:true});try{window.print()}catch(x){toast('Printing is not available here');done()}})}
+
+function seeNew(sel){const l=[...document.querySelectorAll(sel)].pop();if(l)l.closest('.sub').scrollIntoView({block:'nearest'})}

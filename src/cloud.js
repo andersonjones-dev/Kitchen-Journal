@@ -43,7 +43,8 @@ async function signPhotos(rs){
  if(!ps.length)return;
  try{const out=await api('/storage/v1/object/sign/kj-media',{method:'POST',body:{expiresIn:604800,paths:ps}});const m={};(out||[]).forEach(o=>{if(o.signedURL)m[o.path]=KJ_CONFIG.url+'/storage/v1'+o.signedURL});
   rs.forEach(r=>{if(r.photoPath)r.photo=m[r.photoPath]||'';(r.steps||[]).forEach(x=>{if(x.photoPath)x.photo=m[x.photoPath]||''});(r.voices||[]).forEach(v=>{if(v.path)v.url=m[v.path]||''})})}catch(e){}}
-async function pull(){
+async function pull(force){
+ if(!force&&base&&hasPending())throw Object.assign(new Error('Your changes are still saving'),{pending:true});
  const me=sess.user.id,g=q=>api('/rest/v1/'+q);
  const [mem,cbs,recs,rc,fav,ck,plan,stock,shop,mnu,mit,trm]=await Promise.all([g('kj_members?select=*'),g('kj_cookbooks?select=*&order=created_at'),g('kj_recipes?select=*&order=created_at.desc'),g('kj_recipe_cookbooks?select=recipe_id,cookbook_id'),g('kj_favourites?select=recipe_id'),g('kj_cooked?select=id,recipe_id,cooked_on,user_id,note'),g('kj_plan?select=*'),g('kj_stock?select=*&order=name'),g('kj_shop?select=*&order=created_at'),g('kj_menus?select=*&order=created_at'),g('kj_menu_items?select=*&order=position'),g('kj_terms?select=*&order=created_at')]);
  const users={};mem.forEach(m=>{users[m.user_id]={id:m.user_id,name:m.display_name}});
@@ -100,13 +101,15 @@ async function pushDiff(){
  let deleted=false;
  for(const k of chgK('kj_cookbooks'))await upd('kj_cookbooks',k,'id=eq.'+k,cur.kj_cookbooks[k]);
  for(const k of chgK('kj_members')){const[c,u]=k.split('|');await upd('kj_members',k,'cookbook_id=eq.'+c+'&user_id=eq.'+u,cur.kj_members[k])}
- for(const k of newK('kj_recipes'))await ins('kj_recipes',k,Object.assign({id:k,owner_id:me,by_user:me,entered_by:me},cur.kj_recipes[k]));
- const conflicts=[];
- for(const k of chgK('kj_recipes')){const r=rec(k);
-  const rows=await api('/rest/v1/kj_recipes?id=eq.'+k+'&version=eq.'+r.version+'&select=version',{method:'PATCH',body:cur.kj_recipes[k],headers:{Prefer:'return=representation'}});
-  if(rows&&rows.length){r.version=rows[0].version;B('kj_recipes')[k]=cur.kj_recipes[k]}else conflicts.push(k)}
+ for(const k of newK('kj_recipes')){const r=rec(k);
+  await rpc('kj_save_recipe',{p_id:k,p_row:cur.kj_recipes[k],p_cbs:r.cbs,p_version:null});
+  B('kj_recipes')[k]=cur.kj_recipes[k];r.version=1;r.cbs.forEach(c=>{const l=k+'|'+c;B('kj_recipe_cookbooks')[l]=cur.kj_recipe_cookbooks[l]})}
  for(const k of newK('kj_recipe_cookbooks'))await ins('kj_recipe_cookbooks',k,Object.assign({added_by:me},cur.kj_recipe_cookbooks[k]));
  for(const k of newK('kj_favourites'))await ins('kj_favourites',k,{user_id:me,recipe_id:k});
+ const conflicts=[];
+ for(const k of chgK('kj_recipes')){const r=rec(k);
+  const nv=await rpc('kj_save_recipe',{p_id:k,p_row:cur.kj_recipes[k],p_cbs:null,p_version:r.version});
+  if(nv){r.version=nv;B('kj_recipes')[k]=cur.kj_recipes[k]}else conflicts.push(k)}
  for(const k of newK('kj_cooked'))await ins('kj_cooked',k,Object.assign({user_id:me},cur.kj_cooked[k]));
  for(const t of ['kj_plan','kj_stock','kj_shop','kj_menus','kj_terms']){
   for(const k of newK(t))await ins(t,k,Object.assign({},cur[t][k],t==='kj_plan'||t==='kj_menus'||t==='kj_terms'?{created_by:me}:{}));
@@ -123,18 +126,17 @@ async function pushDiff(){
  if(conflicts.length){
   // Someone else changed these recipes first. Keep their version and save your edit as a separate copy.
   for(const k of conflicts){const r=rec(k),c=JSON.parse(J(r));c.id=uid();c.name=r.name+' (my edit)';c.by=me;c.entered=me;c.fav=false;c.lastCooked=null;
-   const row=rRow(c);await api('/rest/v1/kj_recipes',{method:'POST',body:Object.assign({id:c.id,owner_id:me,by_user:me,entered_by:me},row),headers:Pi});
-   for(const cbid of r.cbs)await api('/rest/v1/kj_recipe_cookbooks',{method:'POST',body:{recipe_id:c.id,cookbook_id:cbid,added_by:me},headers:Pi})}
+   await rpc('kj_save_recipe',{p_id:c.id,p_row:rRow(c),p_cbs:r.cbs,p_version:null})}
   U.conflict=true}
- if(deleted||conflicts.length)await pull();
+ if(deleted||conflicts.length)await pull(true);
  persist()}
 function setSync(s){if(U.sync!==s){U.sync=s;if(U.boot==='ready'&&!U.ed&&!U.cs&&!U.sheet)draw()}}
 async function syncUp(){
  if(DEMO||!sess||!base)return;
  if(syncing){again=true;return}
  syncing=true;
- try{do{again=false;await pushDiff()}while(again);setSync('ok');if(U.conflict){U.conflict=false;draw();toast('Someone changed a recipe first. Your edits were saved as a copy.')}}
- catch(e){if(e.offline)setSync('offline');else if(e.status===401)signOutLocal();else{setSync('error');try{await pull();draw();toast('Some changes were not allowed, so they were undone')}catch(x){}}}
+ try{do{again=false;await pushDiff()}while(again);U.syncMsg='';setSync('ok');if(U.conflict){U.conflict=false;draw();toast('Someone changed a recipe first. Your edits were saved as a copy.')}}
+ catch(e){if(e.offline)setSync('offline');else if(e.status===401)signOutLocal();else{U.syncMsg=(e.message||'Error')+(e.status?' ('+e.status+')':'');setSync('error')}}
  finally{syncing=false}}
 function queueSync(){if(DEMO||!sess||!base)return;setSync(navigator.onLine?'pending':'offline');clearTimeout(syncT);syncT=setTimeout(syncUp,500)}
 async function pullIdle(){
@@ -168,7 +170,7 @@ async function enter(){
  catch(e){
   if(e.status===401)return signOutLocal();
   if(!base){U.boot='auth';U.auth={step:'email',err:e.offline?'You need an internet connection the first time you sign in.':e.message};return draw()}
-  setSync('offline')}
+  setSync(e.pending?'error':'offline')}
  const join=localStorage.getItem('kj-join');
  const hasPersonal=st.cookbooks.some(c=>!c.shared&&c.members.some(m=>m.u===me&&m.role==='owner'));
  if(join||!hasPersonal){
@@ -192,6 +194,7 @@ async function cloudInvite(e){
   const link=location.origin+location.pathname+'?join='+code;U.sheet={t:'invitelink',link,cb:e.dataset.cb};draw()}
  catch(err){toast(err.offline?'Connect to the internet to invite someone':err.message)}}
 const A_cloud={
+ retrysync(){U.toast='';syncUp()},
  startdemo(){CLOUD=false;DEMO=true;st=demoData();U.boot='ready';U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';U.sync='ok';draw()},
  exitdemo(){CLOUD=true;DEMO=false;U.stack=[];U.sheet=null;U.ed=null;U.cs=null;U.tab='home';try{history.replaceState(null,'',location.pathname)}catch(e){}
   gateThen(()=>{if(sess){enter()}else{st=emptySt();U.boot='auth';U.auth={step:'email'};draw()}})},

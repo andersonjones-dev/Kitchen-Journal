@@ -82,3 +82,31 @@ create table if not exists public.kj_menus(id uuid primary key,cookbook_id uuid 
 create table if not exists public.kj_menu_items(menu_id uuid not null references public.kj_menus(id) on delete cascade,recipe_id uuid not null references public.kj_recipes(id) on delete cascade,position int default 0,primary key(menu_id,recipe_id));
 create table if not exists public.kj_terms(id uuid primary key,cookbook_id uuid not null references public.kj_cookbooks(id) on delete cascade,kind text not null check(kind in ('measure','nick')),name text not null,value text not null,created_by uuid default auth.uid(),created_at timestamptz default now());
 -- Row-level security, policies and grants for these three tables: see migration kj_menus_terms_notes in the Supabase project (members read; owner/editor/contributor write).
+
+-- Saving recipes goes through this function so owner and permissions are set on the server (no row-level-security surprises).
+create or replace function public.kj_save_recipe(p_id uuid, p_row jsonb, p_cbs uuid[], p_version int)
+returns int language plpgsql security definer set search_path=public as $$
+declare uid uuid:=auth.uid(); cb uuid; v int;
+begin
+  if uid is null then raise exception 'Not signed in' using errcode='42501'; end if;
+  if p_version is null then
+    foreach cb in array coalesce(p_cbs,'{}') loop
+      if coalesce(public.kj_role(cb),'') not in ('owner','editor','contributor') then
+        raise exception 'You cannot add recipes to this cookbook' using errcode='42501'; end if;
+    end loop;
+    insert into public.kj_recipes(id,owner_id,by_user,entered_by,name,group_id,is_private,is_draft,by_name,entered_name,body)
+    values(p_id,uid,uid,uid,p_row->>'name',nullif(p_row->>'group_id','')::uuid,coalesce((p_row->>'is_private')::boolean,false),coalesce((p_row->>'is_draft')::boolean,false),coalesce(p_row->>'by_name',''),coalesce(p_row->>'entered_name',''),coalesce(p_row->'body','{}'::jsonb))
+    on conflict (id) do nothing;
+    foreach cb in array coalesce(p_cbs,'{}') loop
+      insert into public.kj_recipe_cookbooks(recipe_id,cookbook_id,added_by) values(p_id,cb,uid) on conflict do nothing;
+    end loop;
+    select version into v from public.kj_recipes where id=p_id and owner_id=uid;
+    return v;
+  else
+    update public.kj_recipes set name=p_row->>'name',group_id=nullif(p_row->>'group_id','')::uuid,is_private=coalesce((p_row->>'is_private')::boolean,false),is_draft=coalesce((p_row->>'is_draft')::boolean,false),by_name=coalesce(p_row->>'by_name',by_name),entered_name=coalesce(p_row->>'entered_name',entered_name),body=coalesce(p_row->'body','{}'::jsonb)
+    where id=p_id and version=p_version and public.kj_can_edit_recipe(p_id) returning version into v;
+    return v;
+  end if;
+end $$;
+revoke all on function public.kj_save_recipe(uuid,jsonb,uuid[],int) from public, anon;
+grant execute on function public.kj_save_recipe(uuid,jsonb,uuid[],int) to authenticated;

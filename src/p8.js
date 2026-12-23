@@ -20,7 +20,7 @@ const A={
  addstock(){U.stv=null;sheet({t:'stk'})},
  resetdemo(){confirmThen('Reset sample data','This replaces everything in the demo with the original sample recipes.','Reset',()=>{st=DEMO?demoData():seed();save();U.stack=[];U.tab='home';U.sheet=null;draw();toast('Sample data restored')})},
  confirmok(){const f=U.confirm;U.confirm=null;U.sheet=null;f&&f();draw()},
- iadd(){U.ed.r.ings.push(I('','','','',''));draw()},sadd(){U.ed.r.steps.push(S('',''));draw()},
+ iadd(){U.ed.r.ings.push(I('','','','',''));draw();seeNew('[data-i$="|n"]')},sadd(){U.ed.r.steps.push(S('',''));draw();seeNew('[data-s$="|t"]')},
  edcancel(){if(U.ed.dirty)return confirmThen('Discard changes?','Your changes to this recipe will be lost.','Discard',()=>{U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed')});U.ed=null;U.stack=U.stack.filter(s=>s.t!=='ed');draw()},
  edsave(){saveEd(false)},edsavedraft(){saveEd(true)},
  recvoice(){U.vs=null;sheet({t:'voice',target:'recipe'})},
