@@ -44,8 +44,8 @@ function suggestions(){const v=visible().filter(r=>!r.draft);
  const cnt=r=>st.history.filter(h=>h.rid===r.id).length;
  const diff=v.slice().sort((a,b)=>cnt(a)-cnt(b)).slice(0,6).map(r=>({r,why:cnt(r)?`Cooked only ${cnt(r)} time${cnt(r)>1?'s':''}`:'Never cooked yet'}));
  return{fam,have,diff}}
-function cardH(r,why){return `<button class="hcard" data-open="${r.id}"><div class="cov">${cover(r.name)}</div><div class="t">${esc(r.name)}</div><div class="m">${why?esc(why):mins(total(r))}</div></button>`}
-function rowR(r,extra){const o=avail(r);return `<button class="rrow" data-open="${r.id}"><div class="cov">${cover(r.name)}</div><div class="tx"><div class="tt">${esc(r.name)}${r.fav?' <span style="color:#C8553D">♥</span>':''}</div><div class="small mute">${esc(r.cat||'Uncategorised')}${total(r)?' · '+mins(total(r)):''}</div><div style="margin-top:4px">${r.draft?'<span class="pill warn">Draft</span>':''}${r.priv?'<span class="pill">Private</span>':''}${extra||''}</div></div></button>`}
+function cardH(r,why){return `<button class="hcard" data-open="${r.id}"><div class="cov">${cv(r)}</div><div class="t">${esc(r.name)}</div><div class="m">${why?esc(why):mins(total(r))}</div></button>`}
+function rowR(r,extra){const o=avail(r);return `<button class="rrow" data-open="${r.id}"><div class="cov">${cv(r)}</div><div class="tx"><div class="tt">${esc(r.name)}${r.fav?' <span style="color:#C8553D">♥</span>':''}</div><div class="small mute">${esc(r.cat||'Uncategorised')}${total(r)?' · '+mins(total(r)):''}</div><div style="margin-top:4px">${r.draft?'<span class="pill warn">Draft</span>':''}${r.priv?'<span class="pill">Private</span>':''}${extra||''}</div></div></button>`}
 function viewHome(){
  const g=new Date().getHours(),greet=g<12?'Good morning':g<17?'Good afternoon':'Good evening';
  const v=visible(),sg=suggestions();
