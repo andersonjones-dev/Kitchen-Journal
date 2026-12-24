@@ -145,8 +145,8 @@ var mlUid=0;
     setText(0);idle();place(0);
     return el}
   function fit(){if(!M)return;const w=M.el.clientWidth;if(!w)return;M.scale=w/390;q(".ml-in").style.transform="scale("+M.scale.toFixed(4)+")"}
-  function used(){M.hold=Date.now()+4000;clearTimeout(M.timer);auto()}
-  function auto(){clearTimeout(M.timer);if(!M.vis)return;const wait=Math.max(reduce?9000:5200,(M.hold||0)-Date.now());M.timer=setTimeout(function(){if(!M)return;if(M.vis&&!document.hidden&&!M.anim&&Date.now()>=(M.hold||0))go((M.cur+1)%M.items.length);auto()},wait)}
+  function used(){M.hold=Date.now()+2000;clearTimeout(M.timer);auto()}
+  function auto(){clearTimeout(M.timer);if(!M.vis)return;const wait=Math.max(reduce?4500:2600,(M.hold||0)-Date.now());M.timer=setTimeout(function(){if(!M)return;if(M.vis&&!document.hidden&&!M.anim&&Date.now()>=(M.hold||0))go((M.cur+1)%M.items.length);auto()},wait)}
 
   function place(pos){
     const N=M.items.length;
@@ -181,7 +181,7 @@ var mlUid=0;
   function tick(ts){
     if(!M||!M.anim)return;
     const dt=M.last?Math.min(.05,(ts-M.last)/1000):1/60;M.last=ts;
-    const A=M.anim,sp=reduce?.4:1;A.t+=dt*sp;const t=A.t;
+    const A=M.anim,sp=reduce?.5:1.3;A.t+=dt*sp;const t=A.t;
     const pos=A.from+A.delta*easeIO((t-T_MOVE0)/(T_MOVE1-T_MOVE0));
     const t1=q(".ml-t1"),t2=q(".ml-t2"),info=q(".ml-info"),rate=q(".ml-rate"),kick=q(".ml-kick"),acts=q(".ml-acts");
     if(t<T_SWAP){const o=easeI(t/T_OUT);clip(t1,"l",o);clip(t2,"r",o);const f=1-C(t/.3);info.style.opacity=f;rate.style.transform="scale("+(.7+.3*f)+")";kick.style.opacity=f;acts.style.opacity=f}
