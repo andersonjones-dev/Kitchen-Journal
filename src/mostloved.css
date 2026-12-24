@@ -8,6 +8,7 @@
 .ml-plates{position:absolute;left:0;top:0;width:390px;height:520px;pointer-events:none}
 .ml-plate{position:absolute;left:0;top:0;width:250px;height:250px;margin:-125px 0 0 -125px;will-change:transform,opacity;filter:drop-shadow(0 14px 14px rgba(40,30,10,.28))}
 .ml-plate svg{width:250px;height:250px;display:block}
+.ml-plate .ml-img{width:250px;height:250px;display:block;border-radius:50%;object-fit:cover;border:7px solid #faf9f4;box-sizing:border-box}
 .ml-hit{position:absolute;left:0;top:30px;width:300px;height:360px;background:none;border:0;padding:0;cursor:pointer;z-index:4}
 .ml-kick{position:absolute;left:26px;top:328px;font:700 12px 'Mulish',sans-serif;color:#2b3a22}
 .ml-title{position:absolute;left:26px;top:344px;width:340px;font-family:'Barlow Condensed','Arial Narrow',Impact,sans-serif;text-transform:uppercase;line-height:.92;pointer-events:none}
@@ -32,6 +33,7 @@
 .ml-th{position:absolute;top:6px;width:60px;text-align:center;font:600 9.5px/1.15 'Mulish',sans-serif;color:#33402a;cursor:pointer;background:none;border:0;padding:0}
 .ml-th .c{width:44px;height:44px;margin:0 auto 5px;border-radius:50%;overflow:hidden;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.12)}
 .ml-th svg{width:100%;height:100%;display:block;transform:scale(1.05)}
+.ml-th .ml-img{width:100%;height:100%;display:block;object-fit:cover}
 .ml-th span{display:block;height:22px;overflow:hidden}
 .ml-arr{position:absolute;top:26px;width:22px;height:22px;display:grid;place-items:center;cursor:pointer;background:none;border:0;padding:0}
 .ml-arr svg{width:14px;height:14px;fill:#1f2a18}

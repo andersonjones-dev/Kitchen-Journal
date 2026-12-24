@@ -76,6 +76,7 @@ var mlUid=0;
 
   const ART={};DISH.forEach(function(d){ART[d.id]=d.svg});
   function artFor(r){
+    if(r.photo)return '<img class="ml-img" alt="" src="'+esc(r.photo)+'">';
     const n=(r.name||"").toLowerCase();
     if(/lemon.*rice|rice.*lemon/.test(n))return ART.rice();
     if(/banana/.test(n))return ART.bread();
@@ -199,7 +200,7 @@ var mlUid=0;
     const slot=document.getElementById("ml-slot");
     if(!slot){return}
     const items=window.mlItems();if(items.length<2)return;
-    const key=items.map(function(x){return x.r.id+":"+x.c+":"+(x.r.name||"")}).join("|");
+    const key=items.map(function(x){return x.r.id+":"+x.c+":"+(x.r.name||"")+":"+(x.r.photo||"").slice(-24)}).join("|");
     if(!M||M.key!==key){
       const keepId=M&&M.items[M.cur]&&M.items[M.cur].r.id,used0=M&&M.used;
       if(M){clearTimeout(M.timer);cancelAnimationFrame(M.raf)}
