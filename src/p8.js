@@ -47,7 +47,7 @@ const A={
  savelink(){const u=$('#l-url').value.trim();if(!u)return toast('Paste a web address');U.ed.r.links.push({id:uid(),url:u,title:$('#l-title').value.trim()||u,desc:$('#l-desc').value.trim()});U.ed.dirty=true;U.sheet=null;draw();toast('Link saved as a bookmark')},
  copyexp(){const t=$('#expout');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>toast('Press and hold to copy'))}catch(e){toast('Press and hold to copy')}}
 };
-Object.assign(A,A_feat,A_meas);
+Object.assign(A,A_feat,A_meas,A_paste);
 if(CLOUD)Object.assign(A,A_cloud);
 document.addEventListener('click',ev=>{
  const el=ev.target.closest('[data-theme-set],[data-look-set],[data-vdel],[data-sphdel],[data-a],[data-meas],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
@@ -69,7 +69,7 @@ document.addEventListener('click',ev=>{
  if(d.mpick){const x=menuOf(U.sheet.id);x.items.push(d.mpick);save();U.sheet=null;draw();return toast('Added to the menu')}
  if(d.termdel){st.terms=st.terms.filter(t=>t.id!==d.termdel);save();return draw()}
  if(d.edit){const r=JSON.parse(JSON.stringify(rec(d.edit)));U.ed={r,isNew:false,open:{d:true,i:true,s:true},note:''};return open({t:'ed'})}
- if(d.cap){if(d.cap==='manual'||d.cap==='photo'||d.cap==='voice'||d.cap==='link')return newEd(d.cap)}
+ if(d.cap){if(d.cap==='paste')return sheet({t:'paste'});if(d.cap==='manual'||d.cap==='photo'||d.cap==='voice'||d.cap==='link')return newEd(d.cap)}
  if(d.sec){U.ed.open[d.sec]=!U.ed.open[d.sec];return draw()}
  if(d.edtog){U.ed.r[d.edtog]=!U.ed.r[d.edtog];U.ed.dirty=true;return draw()}
  const mv=(arr,s)=>{const[i,n]=s.split('|').map(Number),j=i+n;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];U.ed.dirty=true;draw()};

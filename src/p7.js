@@ -4,6 +4,7 @@ function sheetHtml(s){
  if(s.t==='meas')return measSheet(s);
  if(s.t==='voice')return sheetVoice();
  if(s.t==='link')return sheetLink();
+ if(s.t==='paste')return sheetPaste();
  if(s.t==='cbs')return `<h3>Choose cookbook</h3>${st.cookbooks.map(c=>`<button class="li" data-usebook="${c.id}" style="border:1px solid var(--line);border-radius:14px;margin-bottom:8px">${ic(c.shared?'users':'lock')}<span class="grow"><b>${esc(c.name)}</b><br><span class="small mute">${c.shared?'Shared':'Personal'}</span></span>${c.id===st.cur?ic('chk'):''}</button>`).join('')}`;
  if(s.t==='newbook')return `<h3>New ${s.shared?'shared':'personal'} cookbook</h3>${nm('nb-name','Cookbook name')}<button class="btn full" style="margin-top:12px" data-a="makebook" data-shared="${s.shared?1:0}">Create</button>`;
  if(s.t==='invitelink')return `<h3>Invite link ready</h3><p class="small mute">Send this link to your family member. It works once they sign in with their email, and expires in 14 days.</p><textarea class="inp" id="expout" style="min-height:84px;font-size:13px" readonly>${esc(s.link)}</textarea><div class="row" style="margin-top:10px"><button class="btn sec2" style="flex:1" data-a="copyexp">${ic('copy')} Copy</button><a class="btn" style="flex:1;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Join our family cookbook on Pinch of Home: '+s.link)}">WhatsApp</a></div>`;
