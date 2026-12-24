@@ -120,4 +120,4 @@
   background: var(--mtb-action, var(--mtb-bubble-2)); color: #fff;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
 }
-.mtb__act svg { width: 24px; height: 24px; margin: 0; stroke: #fff; }
+.mtb__act svg, .mtb--labels .mtb__tab .mtb__act svg { width: 24px; height: 24px; margin: 0; stroke: #fff; }
