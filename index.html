@@ -284,6 +284,16 @@ body{position:relative}
 .ml-th span{display:block;height:22px;overflow:hidden}
 .ml-arr{position:absolute;top:26px;width:22px;height:22px;display:grid;place-items:center;cursor:pointer;background:none;border:0;padding:0}
 .ml-arr svg{width:14px;height:14px;fill:#1f2a18}
+.tsrow{display:flex;align-items:center;justify-content:center;gap:14px;font-size:14px;font-weight:600;color:var(--mute);min-height:48px}
+.tsw{position:relative;width:62px;height:34px;border-radius:17px;background:#8d9388;box-shadow:inset 0 2px 5px rgba(0,0,0,.35),0 0 0 2px var(--line);transition:background .22s}
+.tsw.on{background:var(--sage)}
+.tsw i{position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:
+ repeating-linear-gradient(45deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px),radial-gradient(circle at 35% 30%,#fff,#dcd8d0);
+ box-shadow:0 0 0 2px #efece6,0 2px 5px rgba(0,0,0,.4);transition:transform .22s cubic-bezier(.3,1.3,.5,1)}
+.tsw.on i{transform:translateX(28px)}
+.tsw:focus-visible{outline:3px solid var(--sage);outline-offset:3px}
+.tsauto{display:block;margin:6px auto 0;min-height:44px;padding:0 14px;font-size:13px;font-weight:600;color:var(--mute);border-radius:10px}
+.tsauto.on{color:var(--moss)}
 /* ==========================================================================
    MeasureSlider — vertical measurement slider
    Theming: override any --ms-* custom property on .ms or on a parent.
@@ -2976,7 +2986,7 @@ function viewAuth(){
  else if(a.step==='code')b=`<p class="mute">We sent an 8-digit code to <b>${esc(a.email)}</b>. It can take a minute to arrive. Check spam too.</p><div class="fld"><label for="au-code">Code</label><input class="inp" id="au-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" style="font-size:22px;letter-spacing:.2em;text-align:center"></div><button class="btn full" style="margin-top:12px" data-a="verify" ${a.busy?'disabled':''}>${a.busy?'Checking…':'Sign in'}</button><button class="btn ghost full" style="margin-top:8px" data-a="backemail">Use a different email</button>`;
  else b=`<p class="mute">What should your family call you? This name shows next to the recipes you add.</p><div class="fld"><label for="au-name">Your name</label><input class="inp" id="au-name" autocomplete="given-name" value="${esc(localStorage.getItem('kj-name')||'')}"></div><button class="btn full" style="margin-top:12px" data-a="savename">Continue</button>`;
  return `<div class="main" style="padding-top:8vh"><h1 class="h1">Pinch of Home</h1><p class="mute" style="margin:4px 0 20px">Recipes worth remembering.</p>${join&&a.step!=='name'?'<div class="note" style="margin-bottom:12px">You have been invited to a shared cookbook. Sign in to join it.</div>':''}<div class="card">${b}${err}</div>${a.step==='email'?`<button class="btn sec2 full" style="margin-top:12px" data-a="startdemo">${ic('play')} Try the demo</button><p class="tiny mute" style="margin:6px 0 0;text-align:center">No sign-in. Sample recipes only.</p>`:''}<p class="tiny mute" style="margin-top:16px">© 2026 Anderson Jones</p></div>`}
-function appearanceCard(){return `<div class="card"><div class="lbl" style="margin-bottom:8px">Look</div><div class="seg">${[['leaf','Banana Leaf'],['picnic','Picnic']].map(x=>`<button class="${getLook()===x[0]?'on':''}" data-look-set="${x[0]}">${x[1]}</button>`).join('')}</div><div class="lbl" style="margin:14px 0 8px">Brightness</div><div class="seg">${[['system','Automatic'],['light','Light'],['dark','Dark']].map(x=>`<button class="${getTheme()===x[0]?'on':''}" data-theme-set="${x[0]}">${x[1]}</button>`).join('')}</div></div>`}
+function appearanceCard(){return `<div class="card"><div class="lbl" style="margin-bottom:8px">Look</div><div class="seg">${[['leaf','Banana Leaf'],['picnic','Picnic']].map(x=>`<button class="${getLook()===x[0]?'on':''}" data-look-set="${x[0]}">${x[1]}</button>`).join('')}</div><div class="lbl" style="margin:14px 0 8px">Brightness</div><div class="tsrow"><span>Light</span><button class="tsw ${darkNow(getTheme())?'on':''}" role="switch" aria-checked="${darkNow(getTheme())}" aria-label="Dark mode" data-tsw="${darkNow(getTheme())?'light':'dark'}"><i></i></button><span>Dark</span></div><button class="tsauto ${getTheme()==='system'?'on':''}" data-theme-set="${getTheme()==='system'?(darkNow('system')?'dark':'light'):'system'}">${getTheme()==='system'?'Matching your phone':'Match my phone instead'}</button></div></div>`}
 function viewAccount(){
  if(DEMO)return `<div class="screen"><div class="bar"><button class="ib" data-a="back" aria-label="Back">${ic('back')}</button><h2>Appearance</h2></div><div class="body">${appearanceCard()}</div></div>`;
  const ok=U.sync==='ok';
@@ -3041,7 +3051,7 @@ const A={
 Object.assign(A,A_feat,A_meas,A_paste);
 if(CLOUD)Object.assign(A,A_cloud);
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-theme-set],[data-look-set],[data-vdel],[data-sphdel],[data-a],[data-meas],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
+ const el=ev.target.closest('[data-tsw],[data-theme-set],[data-look-set],[data-vdel],[data-sphdel],[data-a],[data-meas],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
  if(!el)return;const d=el.dataset,t=U.stack[U.stack.length-1];
  if(d.a)return A[d.a]&&A[d.a](el);
  if(d.meas)return A.measopen(el);
@@ -3069,6 +3079,7 @@ document.addEventListener('click',ev=>{
  if(d.sdel!==undefined){U.ed.r.steps.splice(+d.sdel,1);return draw()}
  if(d.ldel!==undefined){U.ed.r.links.splice(+d.ldel,1);return draw()}
  if(d.svoice!==undefined){U.vs={s:'idle',t:0,target:'step',i:+d.svoice};return sheet({t:'voice'})}
+ if(d.tsw){const on=d.tsw==='dark';el.classList.toggle('on',on);el.setAttribute('aria-checked',String(on));setTimeout(()=>{setTheme(d.tsw);draw()},220);return}
  if(d.themeSet){setTheme(d.themeSet);return draw()}
  if(d.lookSet){setLook(d.lookSet);return draw()}
  if(d.vdel){U.ed.r.voices=U.ed.r.voices.filter(v=>v.id!==d.vdel);U.ed.dirty=true;return draw()}

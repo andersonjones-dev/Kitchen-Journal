@@ -50,7 +50,7 @@ const A={
 Object.assign(A,A_feat,A_meas,A_paste);
 if(CLOUD)Object.assign(A,A_cloud);
 document.addEventListener('click',ev=>{
- const el=ev.target.closest('[data-theme-set],[data-look-set],[data-vdel],[data-sphdel],[data-a],[data-meas],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
+ const el=ev.target.closest('[data-tsw],[data-theme-set],[data-look-set],[data-vdel],[data-sphdel],[data-a],[data-meas],[data-tab],[data-open],[data-openr],[data-f],[data-cat],[data-cui],[data-fav],[data-mode],[data-sv],[data-cook],[data-ck],[data-markcooked],[data-mnu],[data-mrm],[data-mpick],[data-termdel],[data-edit],[data-cap],[data-sec],[data-edtog],[data-imv],[data-idel],[data-smv],[data-sdel],[data-svoice],[data-ldel],[data-pl],[data-ps],[data-pdn],[data-padd],[data-pchg],[data-prm],[data-as],[data-pick],[data-cbopen],[data-usebook],[data-invite],[data-role],[data-setrole],[data-rmmember],[data-own],[data-as-user],[data-delbook],[data-export],[data-stk],[data-stv],[data-stksave],[data-stkdel],[data-shop],[data-shopdel],[data-menu],[data-plantomorrow],[data-addto],[data-addtocb],[data-newver],[data-export1],[data-del],[data-exp]');
  if(!el)return;const d=el.dataset,t=U.stack[U.stack.length-1];
  if(d.a)return A[d.a]&&A[d.a](el);
  if(d.meas)return A.measopen(el);
@@ -78,6 +78,7 @@ document.addEventListener('click',ev=>{
  if(d.sdel!==undefined){U.ed.r.steps.splice(+d.sdel,1);return draw()}
  if(d.ldel!==undefined){U.ed.r.links.splice(+d.ldel,1);return draw()}
  if(d.svoice!==undefined){U.vs={s:'idle',t:0,target:'step',i:+d.svoice};return sheet({t:'voice'})}
+ if(d.tsw){const on=d.tsw==='dark';el.classList.toggle('on',on);el.setAttribute('aria-checked',String(on));setTimeout(()=>{setTheme(d.tsw);draw()},220);return}
  if(d.themeSet){setTheme(d.themeSet);return draw()}
  if(d.lookSet){setLook(d.lookSet);return draw()}
  if(d.vdel){U.ed.r.voices=U.ed.r.voices.filter(v=>v.id!==d.vdel);U.ed.dirty=true;return draw()}
