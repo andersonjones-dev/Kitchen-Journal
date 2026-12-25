@@ -1,7 +1,10 @@
-.ts-slot{margin-bottom:12px}
-.ts-slot[hidden]{display:none}
-.ts{position:relative;width:100%;height:190px;border-radius:18px;overflow:hidden;background:var(--tint);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
-.ts:focus-visible{box-shadow:0 0 0 3px var(--sage)}
-.ts-c{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}
-.ts.on .ts-c{opacity:1}
-.ts-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}
+.tsrow{display:flex;align-items:center;justify-content:center;gap:14px;font-size:14px;font-weight:600;color:var(--mute);min-height:48px}
+.tsw{position:relative;width:62px;height:34px;border-radius:17px;background:#8d9388;box-shadow:inset 0 2px 5px rgba(0,0,0,.35),0 0 0 2px var(--line);transition:background .22s}
+.tsw.on{background:var(--sage)}
+.tsw i{position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:
+ repeating-linear-gradient(45deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px),repeating-linear-gradient(-45deg,rgba(0,0,0,.07) 0 1px,transparent 1px 3px),radial-gradient(circle at 35% 30%,#fff,#dcd8d0);
+ box-shadow:0 0 0 2px #efece6,0 2px 5px rgba(0,0,0,.4);transition:transform .22s cubic-bezier(.3,1.3,.5,1)}
+.tsw.on i{transform:translateX(28px)}
+.tsw:focus-visible{outline:3px solid var(--sage);outline-offset:3px}
+.tsauto{display:block;margin:6px auto 0;min-height:44px;padding:0 14px;font-size:13px;font-weight:600;color:var(--mute);border-radius:10px}
+.tsauto.on{color:var(--moss)}
