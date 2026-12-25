@@ -1,0 +1,7 @@
+.ts-slot{margin-bottom:12px}
+.ts-slot[hidden]{display:none}
+.ts{position:relative;width:100%;height:190px;border-radius:18px;overflow:hidden;background:var(--tint);cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.ts:focus-visible{box-shadow:0 0 0 3px var(--sage)}
+.ts-c{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .25s}
+.ts.on .ts-c{opacity:1}
+.ts-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px}
