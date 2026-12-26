@@ -32,7 +32,7 @@ function draw(){
  if($('.main'))$('.main').scrollTop=cs;
  window._bk=tk;{const nb=$('.screen>.body');if(nb&&bs)nb.scrollTop=bs}
  const sc=$('#sc-r .body');if(sc&&U.rs!=null){sc.scrollTop=U.rs}
- mountTabs();mountMeas();if(window.mountLoved)mountLoved()}
+ mountTabs();mountMeas();if(window.mountLoved)mountLoved();if(window.mountDayNight)mountDayNight()}
 function go(id){const r=rec(id);if(!r)return;r.viewed=today();(st.views=st.views||{})[id]=today();persist();U.serv=null;U.mode='detailed';open({t:'r',id})}
 function ensureCb(){if(!st.cookbooks.find(c=>c.id===st.cur))st.cur=st.cookbooks[0].id}
 function confirmThen(title,msg,ok,fn){U.confirm=fn;sheet({t:'confirm',title,msg,ok})}
