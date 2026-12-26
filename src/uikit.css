@@ -11,14 +11,10 @@ svg.i{stroke-width:2}
 .grab::after{content:'';position:absolute;left:-70px;right:-70px;top:-22px;bottom:-22px}
 .swu{position:absolute;z-index:0;border-radius:16px;display:flex;align-items:center;padding:0 22px;font-weight:700;font-size:13px;color:#fff;opacity:0;pointer-events:none}
 .rrow{position:relative;z-index:1}
-#ptr-hand{position:absolute;left:50%;top:0;z-index:30;pointer-events:none;transform:translate(-50%,-110px)}
-#ptr-hand .fg rect,#ptr-hand .th{transition:transform .22s cubic-bezier(.3,1.5,.5,1);transform-box:fill-box;transform-origin:50% 100%}
-#ptr-hand.fist .f1,#ptr-hand.fist .f2,#ptr-hand.fist .f3,#ptr-hand.fist .f4{transform:scaleY(.45) translateY(10%)}
-#ptr-hand.fist .th{transform:rotate(25deg)}
-#ptr-hand.tug svg{animation:tug .5s ease-in-out infinite alternate}
-@keyframes tug{to{transform:translateY(5px)}}
 @media (prefers-reduced-motion:reduce){.btn,.chip,.rrow,.opt,.ib{transition:none}.rip{display:none}}
 .sway{transform-origin:100px 118px;animation:swy 3.2s ease-in-out infinite}@keyframes swy{50%{transform:rotate(4deg)}}
 .sk{background:linear-gradient(100deg,var(--tint) 30%,var(--card) 50%,var(--tint) 70%);background-size:300% 100%;animation:shm 1.3s linear infinite;border-radius:10px}@keyframes shm{from{background-position:100% 0}to{background-position:0 0}}
 .skr{display:flex;gap:12px;align-items:center;padding:10px;border-radius:16px;border:1px solid var(--line);background:var(--card);margin-bottom:10px}.skr .a{width:72px;height:72px;flex:none}.skr .l{height:12px;margin-bottom:9px}
 .rrow{touch-action:pan-y}
+#ph-hand{position:absolute;left:50%;top:0;width:140px;height:250px;margin-left:-70px;z-index:30;pointer-events:none;will-change:transform;transform-origin:50% 0;visibility:hidden;filter:drop-shadow(-10px 14px 8px rgba(0,0,0,.18))}
+#ph-cr{position:absolute;left:50%;top:0;width:390px;height:330px;margin-left:-195px;z-index:29;pointer-events:none;transform-origin:50% 0;overflow:visible}

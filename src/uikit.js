@@ -46,22 +46,4 @@
    window.__noClick=Date.now()}
   document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end);
   document.addEventListener('click',function(e){if(window.__noClick&&Date.now()-window.__noClick<350){e.stopPropagation();e.preventDefault();window.__noClick=0}},true)})();
- /* ---- pull to refresh: a glove hand grabs and tugs ---- */
- var HAND='<svg viewBox="0 0 90 150" width="64" height="107" aria-hidden="true"><path d="M45 0V70" stroke="#111" stroke-width="3" fill="none"/><g stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="#fff"><rect x="31" y="66" width="28" height="14" rx="5"/><path d="M26 82h38v16c0 12-8 20-19 20s-19-8-19-20z"/><g class="fg"><rect class="f1" x="26" y="52" width="9" height="34" rx="4.5"/><rect class="f2" x="36" y="46" width="9" height="40" rx="4.5"/><rect class="f3" x="46" y="48" width="9" height="38" rx="4.5"/><rect class="f4" x="56" y="54" width="9" height="32" rx="4.5"/></g><path class="th" d="M26 98C18 96 14 90 16 84c2-4 7-3 11 1"/></g></svg>';
- var hand=null,ind=null;
- function ensureHand(){if(ind&&ind.isConnected)return;var app=document.getElementById('app');if(!app)return;ind=document.createElement('div');ind.id='ptr-hand';ind.innerHTML=HAND;app.appendChild(ind);ind.style.opacity='0'}
- (function(){var main=null,sy=0,dy=0,on=false,busy=false,TH=78;
-  function homeOk(){return typeof U!=='undefined'&&U.tab==='home'&&!U.stack.length&&!U.sheet&&!busy}
-  document.addEventListener('touchstart',function(e){var m=e.target.closest('.main');if(!m||!homeOk()||e.target.closest('.ml,.hs,input,textarea,select,.rrow'))return;if(m.scrollTop>0)return;main=m;sy=e.touches[0].clientY;dy=0;on=true},{passive:true});
-  document.addEventListener('touchmove',function(e){if(!on)return;var d=e.touches[0].clientY-sy;if(d<=0){if(dy>0){dy=0;set(0)}return}
-   if(main.scrollTop>0){on=false;set(0);return}
-   e.preventDefault();var was=dy>=TH;dy=d<TH?d:TH+(d-TH)*.25;set(dy);if(!was&&dy>=TH)haptic('medium')},{passive:false});
-  function set(v){ensureHand();if(!main)return;main.style.transition='none';main.style.transform='translateY('+(v*.55)+'px)';ind.style.opacity=String(Math.min(1,v/30));
-   ind.style.top=(main.getBoundingClientRect().top-ind.parentNode.getBoundingClientRect().top-(main.style.transform?(v*.55):0))+'px';ind.style.transition='none';ind.style.transform='translate(-50%,'+(Math.min(v,TH+30)*.62-70)+'px)';ind.classList.toggle('fist',v>=TH)}
-  function end(){if(!on)return;on=false;if(dy>=TH){busy=true;var m=main;m.style.transition='transform .35s cubic-bezier(.25,1.2,.4,1)';m.style.transform='translateY(46px)';ind.style.transition='transform .35s cubic-bezier(.25,1.2,.4,1)';ind.classList.add('fist','tug');
-   var job=(typeof CLOUD!=='undefined'&&CLOUD&&typeof pullIdle==='function')?pullIdle():new Promise(function(r){setTimeout(r,900)});
-   var t0=Date.now();Promise.resolve(job).catch(function(){}).then(function(){var w=Math.max(0,1000-(Date.now()-t0));setTimeout(function(){haptic('heavy');m.style.transition='transform .5s cubic-bezier(.25,1.3,.4,1)';m.style.transform='';ind.classList.remove('tug');ind.style.transition='transform .45s ease-in,opacity .3s';ind.style.transform='translate(-50%,-110px)';ind.style.opacity='0';setTimeout(function(){ind.classList.remove('fist');busy=false;if(typeof draw==='function')draw()},500)},w)})}
-   else if(dy>0){main.style.transition='transform .4s cubic-bezier(.25,1.4,.45,1)';main.style.transform='';ind.style.transition='transform .35s,opacity .3s';ind.style.transform='translate(-50%,-110px)';ind.style.opacity='0'}
-   dy=0}
-  document.addEventListener('touchend',end);document.addEventListener('touchcancel',end)})();
 })();
