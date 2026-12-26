@@ -78,8 +78,8 @@
   b.innerHTML='<canvas class="dn-c"></canvas>';S.cv=b.firstChild;S.el=b;
   var sx=0,st0=0,moved=false;
   b.addEventListener('pointerdown',function(e){S.drag=true;moved=false;sx=e.clientX;st0=S.t;S.tw=null;try{b.setPointerCapture(e.pointerId)}catch(_){}});
-  b.addEventListener('pointermove',function(e){if(!S.drag)return;var dx=e.clientX-sx;if(Math.abs(dx)>6)moved=true;if(moved){S.t=Math.max(0,Math.min(1,st0+dx/(b.clientWidth*.79)));paint()}});
-  function end(){if(!S.drag)return;S.drag=false;if(moved)go(S.t>.5?1:0);else go(S.t>.5?0:1)}
+  b.addEventListener('pointermove',function(e){if(!S.drag)return;var dx=e.clientX-sx;if(Math.abs(dx)>6)moved=true;if(moved){var was=S.t>.5;S.t=Math.max(0,Math.min(1,st0+dx/(b.clientWidth*.79)));if((S.t>.5)!==was&&window.haptic)haptic('medium');paint()}});
+  function end(){if(!S.drag)return;S.drag=false;if(window.haptic)haptic('heavy');if(moved)go(S.t>.5?1:0);else go(S.t>.5?0:1)}
   b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
   b.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();go(S.t>.5?0:1)}});
   b.addEventListener('click',function(e){e.preventDefault()});

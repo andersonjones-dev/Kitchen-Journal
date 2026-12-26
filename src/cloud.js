@@ -213,7 +213,7 @@ const A_cloud={
 };
 function viewAuth(){
  const a=U.auth||(U.auth={step:'email'});
- if(U.boot==='loading')return `<div class="main" style="display:flex;align-items:center;justify-content:center"><div class="empty">${ic('pot')}<p>Opening your journal…</p></div></div>`;
+ if(U.boot==='loading')return `<div class="main" style="padding-top:24px" aria-busy="true" aria-label="Opening your journal"><div class="sk" style="height:26px;width:55%;margin-bottom:18px"></div>${[0,1,2,3].map(()=>'<div class="skr"><div class="a sk"></div><div style="flex:1"><div class="l sk" style="width:70%"></div><div class="l sk" style="width:40%"></div></div></div>').join('')}</div>`;
  const join=(()=>{try{return localStorage.getItem('kj-join')}catch(e){return null}})();
  const err=a.err?`<div class="note warn" style="margin-top:12px" role="alert">${esc(a.err)}</div>`:'';
  let b='';
