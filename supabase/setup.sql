@@ -84,7 +84,8 @@ create table if not exists public.kj_terms(id uuid primary key,cookbook_id uuid 
 -- Row-level security, policies and grants for these three tables: see migration kj_menus_terms_notes in the Supabase project (members read; owner/editor/contributor write).
 
 -- Saving recipes goes through this function so owner and permissions are set on the server (no row-level-security surprises).
-create or replace function public.kj_save_recipe(p_id uuid, p_row jsonb, p_cbs uuid[], p_version int)
+drop function if exists public.kj_save_recipe(uuid,jsonb,uuid[],int);
+create or replace function public.kj_save_recipe(p_id uuid, p_row jsonb, p_cbs uuid[] default null, p_version int default null)
 returns int language plpgsql security definer set search_path=public as $$
 declare uid uuid:=auth.uid(); cb uuid; v int;
 begin

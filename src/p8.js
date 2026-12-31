@@ -44,6 +44,7 @@ const A={
   if(e){(e.r.voices=e.r.voices||[]).push({id:uid(),step:v.target==='step'?e.r.steps[v.i].id:null,dur:v.t,url:v.url||'',path:'',by:st.me,at:today(),text:txt});e.dirty=true}
   U.vs=null;U.sheet=null;draw();toast('Voice note attached')},
  addlink(){sheet({t:'link'})},
+ coversheet(){sheet({t:'cover'})},coverremove(){U.ed.r.photo='';U.ed.dirty=true;U.sheet=null;draw();toast('Cover photo removed')},
  savelink(){const u=$('#l-url').value.trim();if(!u)return toast('Paste a web address');U.ed.r.links.push({id:uid(),url:u,title:$('#l-title').value.trim()||u,desc:$('#l-desc').value.trim()});U.ed.dirty=true;U.sheet=null;draw();toast('Link saved as a bookmark')},
  copyexp(){const t=$('#expout');t.select();try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>toast('Press and hold to copy'))}catch(e){toast('Press and hold to copy')}}
 };
@@ -68,9 +69,9 @@ document.addEventListener('click',ev=>{
  if(d.mrm){const[m,r]=d.mrm.split('|'),x=menuOf(m);x.items=x.items.filter(i=>i!==r);save();return draw()}
  if(d.mpick){const x=menuOf(U.sheet.id);x.items.push(d.mpick);save();U.sheet=null;draw();return toast('Added to the menu')}
  if(d.termdel){st.terms=st.terms.filter(t=>t.id!==d.termdel);save();return draw()}
- if(d.edit){const r=JSON.parse(JSON.stringify(rec(d.edit)));U.ed={r,isNew:false,open:{d:true,i:true,s:true},note:''};return open({t:'ed'})}
+ if(d.edit){const r=JSON.parse(JSON.stringify(rec(d.edit)));U.ed={r,isNew:false,open:{d:true},note:''};return open({t:'ed'})}
  if(d.cap){if(d.cap==='paste')return sheet({t:'paste'});if(d.cap==='manual'||d.cap==='photo'||d.cap==='voice'||d.cap==='link')return newEd(d.cap)}
- if(d.sec){U.ed.open[d.sec]=!U.ed.open[d.sec];return draw()}
+ if(d.sec){const was=U.ed.open[d.sec];Object.keys(U.ed.open).forEach(k=>U.ed.open[k]=false);U.ed.open[d.sec]=!was;draw();const h=document.querySelector('[data-sec="'+d.sec+'"]');if(h&&!was)h.scrollIntoView({block:'nearest'});return}
  if(d.edtog){U.ed.r[d.edtog]=!U.ed.r[d.edtog];U.ed.dirty=true;return draw()}
  const mv=(arr,s)=>{const[i,n]=s.split('|').map(Number),j=i+n;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];U.ed.dirty=true;draw()};
  if(d.imv)return mv(U.ed.r.ings,d.imv);if(d.smv)return mv(U.ed.r.steps,d.smv);
@@ -111,7 +112,7 @@ document.addEventListener('click',ev=>{
  if(d.plantomorrow){st.plan.push({id:uid(),cb:st.cur,date:addDays(today(),1),meal:'Dinner',rid:d.plantomorrow});save();U.sheet=null;draw();return toast('Added to tomorrow’s dinner')}
  if(d.addto)return sheet({t:'addto',id:d.addto});
  if(d.addtocb){const[r,c]=d.addtocb.split('|'),x=rec(r);if(x.cbs.includes(c))x.cbs=x.cbs.filter(i=>i!==c);else x.cbs.push(c);if(!x.cbs.length)x.cbs=[st.cur];save();return draw()}
- if(d.newver){if(!canAdd()){U.sheet=null;draw();return toast('Viewers cannot add recipes')}const o=rec(d.newver),n=JSON.parse(JSON.stringify(o));n.id=uid();n.group=o.group||uid();o.group=n.group;n.name=o.name+' (my version)';n.by=st.me;n.entered=st.me;n.created=today();n.lastCooked=null;n.fav=false;n.cbs=[st.cur];U.sheet=null;U.ed={r:n,isNew:true,open:{d:true,i:true,s:true},note:'Your own version. The original recipe stays untouched.'};return open({t:'ed'})}
+ if(d.newver){if(!canAdd()){U.sheet=null;draw();return toast('Viewers cannot add recipes')}const o=rec(d.newver),n=JSON.parse(JSON.stringify(o));n.id=uid();n.group=o.group||uid();o.group=n.group;n.name=o.name+' (my version)';n.by=st.me;n.entered=st.me;n.created=today();n.lastCooked=null;n.fav=false;n.cbs=[st.cur];U.sheet=null;U.ed={r:n,isNew:true,open:{d:true},note:'Your own version. The original recipe stays untouched.'};return open({t:'ed'})}
  if(d.del){const r=rec(d.del);return confirmThen('Delete "'+r.name+'"?','This removes the recipe from every cookbook. This cannot be undone.','Delete recipe',()=>{st.recipes=st.recipes.filter(x=>x.id!==r.id);st.plan=st.plan.filter(p=>p.rid!==r.id);save();U.stack=[];toast('Recipe deleted')})}
 });
 document.addEventListener('input',ev=>{const e=ev.target,d=e.dataset;
@@ -127,7 +128,7 @@ document.addEventListener('input',ev=>{const e=ev.target,d=e.dataset;
 document.addEventListener('change',ev=>{const e=ev.target,d=e.dataset;
  if(e.id==='pdate'&&e.value){U.pd=e.value;return draw()}
  if(U.ed&&(d.f||d.i)&&e.tagName==='SELECT')return document.dispatchEvent(new Event('input')),(()=>{if(d.f){U.ed.r[d.f.replace(/^f-/,'')]=e.value}else{const[i,k]=d.i.split('|');U.ed.r.ings[+i][k]=e.value}U.ed.dirty=true})();
- if(d.cover!==undefined&&e.files[0])return compress(e.files[0],u=>{U.ed.r.photo=u;U.ed.dirty=true;draw();toast('Cover photo added')});
+ if(d.cover!==undefined&&e.files[0])return compress(e.files[0],u=>{const had=!!U.ed.r.photo;U.ed.r.photo=u;U.ed.dirty=true;U.sheet=null;draw();toast(had?'Cover photo changed':'Cover photo added')});
  if(d.sph!==undefined&&e.files[0])return compress(e.files[0],u=>{const x=U.ed.r.steps[+d.sph];x.photo=u;delete x.photos;U.ed.dirty=true;draw();toast('Step photo added')})});
 document.addEventListener('change',ev=>{const e=ev.target;if(e.dataset&&e.dataset.mguests){const m=menuOf(e.dataset.mguests);if(m){m.guests=Math.max(1,Math.min(1000,parseInt(e.value)||m.guests));save();draw()}}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){if(U.sheet)return A.closesheet();if(U.stack.length&&U.stack[U.stack.length-1].t!=='ed'&&U.stack[U.stack.length-1].t!=='cook')A.back()}});

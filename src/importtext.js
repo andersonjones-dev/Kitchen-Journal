@@ -67,5 +67,5 @@ const A_paste={pastego(){const t=($('#pt-text')||{}).value||'';if(t.trim().lengt
  r.name=p.name;r.desc=p.desc;if(p.serv)r.serv=p.serv;if(p.prep)r.prep=p.prep;if(p.cook)r.cook=p.cook;r.tips=p.tips;
  r.ings=p.ings.map(i=>I(i.n,i.q,i.u,i.g,i.note));r.steps=p.steps.map(s=>S(s.t,'',s.timer?{timer:s.timer}:{}));
  if(url)r.links.push({id:uid(),url,title:/youtu/i.test(url)?'Video':'Source',desc:''});
- U.sheet=null;U.ed={r,isNew:true,dirty:true,open:{d:true,i:true,s:true,p:false,v:false,a:!!url},note:`Sorted from pasted text: ${r.ings.length} ingredients and ${r.steps.length} steps. Check the names, amounts and steps, then save.`};
+ U.sheet=null;U.ed={r,isNew:true,dirty:true,open:{d:true},note:`Sorted from pasted text: ${r.ings.length} ingredients and ${r.steps.length} steps. Check the names, amounts and steps, then save.`};
  U.stack.pop();open({t:'ed'})}};
