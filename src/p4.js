@@ -47,12 +47,12 @@ function viewCook(id){
  return `<div class="screen"><div class="bar"><button class="ib" data-a="cookback" aria-label="Close">${ic('x')}</button><h2>${esc(r.name)}</h2><button class="ib" data-a="cookings" aria-label="Ingredients">${ic('shelf')}</button>${cookTools()}</div>
  <div class="row sp small mute" style="margin-bottom:6px"><span>Step ${i+1} of ${n}</span><span>${Math.round(i/n*100)}%</span></div><div class="prog"><i style="width:${(i+1)/n*100}%"></i></div>
  <div class="body" style="padding-top:20px">${U.cs.hf?'<p class="tiny mute" style="margin:0 0 8px">Listening. Say next, back, repeat or timer.</p>':''}<div class="big">${esc(s.t)}</div>
+ ${s.timer?timerHtml(r,s,t):''}
  ${s.photo?`<div class="cov" style="margin-top:16px"><img src="${s.photo}" alt="Step photo"></div><div class="tiny mute" style="margin-top:4px">Step photo</div>`:s.photos?`<div class="cov" style="margin-top:16px">${cover(r.name+i)}</div><div class="tiny mute" style="margin-top:4px">Step photo</div>`:''}
  ${vFor(r,s).length?vFor(r,s).map(v=>`<div class="card" style="margin-top:16px"><div class="lbl" style="margin-bottom:6px">Voice note</div><audio controls src="${v.url}"></audio>${v.text?`<p class="small" style="margin:8px 0 0">${esc(v.text)}</p>`:''}</div>`).join(''):s.voice?`<div class="card row sp" style="margin-top:16px"><span class="row">${ic('mic')} Voice note for this step</span><button class="btn sm sec2" data-a="fakeplay">${ic('play')} Play</button></div>`:''}
- ${s.timer?`<div class="card" style="margin-top:16px;text-align:center"><div class="lbl">Timer</div><div class="tm" id="tm">${fmtT(t==null?s.timer:t)}</div><div class="row" style="justify-content:center;margin-top:8px"><button class="btn sm" data-a="tstart">${U.cs.run?ic('pause')+' Pause':ic('play')+' Start'}</button><button class="btn sm ghost" data-a="treset">Reset</button></div></div>`:''}
  </div>
  <div class="foot"><button class="btn ghost" data-a="cprev" ${i===0?'disabled':''} style="flex:1">Previous</button><button class="btn" data-a="cnext" style="flex:2">${i===n-1?'Finish':'Next step'}</button></div></div>`}
 const fmtT=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function startTimer(){const s=rec(U.cs.id).steps[U.cs.i];if(U.cs.run){clearInterval(U.cs.iv);U.cs.run=false;draw();return}
- if(U.cs.t==null)U.cs.t=s.timer;U.cs.run=true;U.cs.iv=setInterval(()=>{U.cs.t--;const e=$('#tm');if(e)e.textContent=fmtT(U.cs.t);if(U.cs.t<=0){clearInterval(U.cs.iv);U.cs.run=false;beep();toast('Timer finished');draw()}},1000);draw()}
+ if(U.cs.t==null)U.cs.t=s.timer;U.cs.run=true;U.cs.iv=setInterval(()=>{U.cs.t--;paintTimer();if(U.cs.t<=0){clearInterval(U.cs.iv);U.cs.run=false;beep();toast('Timer finished');draw()}},1000);draw()}
 function stopTimer(){if(U.cs){clearInterval(U.cs.iv);U.cs.run=false;U.cs.t=null}}
